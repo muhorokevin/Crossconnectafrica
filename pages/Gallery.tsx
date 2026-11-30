@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { ViewState } from '../types';
 import { BookingContextData } from '../App';
+import { SERVICE_VIDEOS } from '../data/videos';
 
 export interface GalleryItem {
   id: string;
@@ -14,6 +15,9 @@ export interface GalleryItem {
 }
 
 const GALLERY_ITEMS: GalleryItem[] = [
+  // Service videos (team days, CPR, fire and gas safety, site checks), shared with the home page
+  ...SERVICE_VIDEOS.map(v => ({ id: v.id, type: 'video' as const, url: v.src, posterUrl: v.poster })),
+
   // Featured Action Videos
   {
     id: 'cca-vid-1',

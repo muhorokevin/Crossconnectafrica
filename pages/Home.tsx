@@ -7,6 +7,7 @@ import { ViewState } from '../types';
 import { CATEGORIES, Program } from '../data/programs';
 import { BookingContextData } from '../App';
 import { RATE_CARD_PDF_URL, COMPANY_PROFILE_PDF_URL } from './Calculator';
+import ServiceVideos from '../components/ServiceVideos';
 
 interface HomeProps {
   setView: (view: ViewState) => void;
@@ -281,6 +282,11 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
           </figure>
         </div>
       </section>
+
+      {/* SERVICE VIDEOS */}
+      <div className="mb-20 md:mb-28">
+        <ServiceVideos onBook={(id) => openProgram(id)} />
+      </div>
 
       {/* PHOTO MARQUEE */}
       <section className="pb-20 md:pb-28 overflow-hidden" aria-label="Photos from our events">

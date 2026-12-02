@@ -20,6 +20,7 @@ export const OFFICIAL_PROFORMA_REMITTANCE = {
   postal: 'P.O. Box 18923-00100, Nairobi, Kenya',
   email: 'crossconnectmissions@protonmail.com',
   phone: '+254 710 974 670',
+  website: 'www.crossconnectafrica.co.ke',
   bank: 'Absa Bank Kenya Plc',
   paybill: '303030',
   accountNumber: '2043432128',
@@ -516,7 +517,8 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
       clientInfo.leadEmail ? `Email: ${clientInfo.leadEmail}` : '',
       clientInfo.needEtims ? `eTIMS invoice needed. Company: ${clientInfo.companyName || 'Not given'}, KRA PIN: ${clientInfo.kraPin || 'Not given'}` : '',
       '',
-      'Prices from the Cross Connect Africa 2026 rate card, in Kenya shillings, excluding any taxes that apply. Valid 30 days.'
+      'Prices from the Cross Connect Africa 2026 rate card, in Kenya shillings, excluding any taxes that apply. Valid 30 days.',
+      OFFICIAL_PROFORMA_REMITTANCE.website
     ].filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0)).join('\n');
   };
 
@@ -580,7 +582,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
         <div>
           <p className="text-2xl font-serif font-bold text-brand-green leading-none">CROSS CONNECT AFRICA</p>
           <p className="text-xs text-brand-gold font-semibold mt-1">Connecting People. Building Resilience. Saving Lives.</p>
-          <p className="text-xs text-gray-500 mt-1">{OFFICIAL_PROFORMA_REMITTANCE.location} · {OFFICIAL_PROFORMA_REMITTANCE.phone}</p>
+          <p className="text-xs text-gray-500 mt-1">{OFFICIAL_PROFORMA_REMITTANCE.location} · {OFFICIAL_PROFORMA_REMITTANCE.phone} · {OFFICIAL_PROFORMA_REMITTANCE.website}</p>
         </div>
       </div>
       <div className="sm:text-right text-xs text-gray-600 space-y-0.5">

@@ -12,12 +12,24 @@ import ServiceVideos from '../components/ServiceVideos';
 interface HomeProps {
   setView: (view: ViewState) => void;
   onNavigateToBooking?: (data: BookingContextData) => void;
+  openService?: (slug: string) => void;
 }
 
 const findProgram = (id: string): Program | undefined =>
   CATEGORIES.flatMap(c => c.programs).find(p => p.id === id);
 
 // Prices from Rate Card 2026 v8 ("The least each service costs")
+// Each home service card links to its own service page
+const SERVICE_SLUG: Record<string, string> = {
+  tb_corporate_fullday: 'team-building',
+  first_aid: 'first-aid-training',
+  medic_standby: 'event-medics',
+  mc_service: 'mc-services',
+  family_packages: 'family-safety',
+  fire_drill: 'fire-drills',
+  readiness_assessment: 'site-assessments'
+};
+
 const SERVICES: { title: string; desc: string; from: string; img: string; programId?: string; view?: ViewState }[] = [
   { title: 'Team building', desc: 'Physical games that get everyone moving, laughing and working together, planned around what your team needs.', from: 'From KES 6,000', img: '/images/team-sack-race.jpg', programId: 'tb_corporate_fullday' },
   { title: 'First aid and fire safety training', desc: 'CPR, choking, bleeding, burns and live extinguisher practice, taught hands-on with Kenya Red Cross instructors.', from: 'From KES 23,400', img: '/images/first-aid-cpr.jpg', programId: 'first_aid' },
@@ -93,7 +105,6 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
     if (program && onNavigateToBooking) onNavigateToBooking({ program });
     else setView(ViewState.CALCULATOR);
   };
-  const openService = (s: typeof SERVICES[number]) => (s.view ? setView(s.view) : openProgram(s.programId));
 
   return (
     <div className="w-full bg-brand-cream">
@@ -206,10 +217,10 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
             const big = i === 0;
             const wide = i === 1;
             return (
-              <button
+              <a
                 key={s.title}
-                onClick={() => openService(s)}
-                className={`reveal group relative text-left rounded-[28px] overflow-hidden bg-brand-green min-h-[300px] lg:min-h-0 ${big ? 'lg:col-span-2 lg:row-span-2' : ''} ${wide ? 'lg:col-span-2' : ''}`}
+                href={s.view ? '/safety-equipment' : '/' + (SERVICE_SLUG[s.programId || ''] || 'get-a-quote')}
+                className={`reveal group relative block text-left rounded-[28px] overflow-hidden bg-brand-green min-h-[300px] lg:min-h-0 ${big ? 'lg:col-span-2 lg:row-span-2' : ''} ${wide ? 'lg:col-span-2' : ''}`}
                 style={{ transitionDelay: `${(i % 4) * 70}ms` }}
               >
                 <img src={s.img} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" />
@@ -222,10 +233,10 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
                   <h3 className={`font-display font-bold text-white leading-tight ${big ? 'text-3xl md:text-4xl' : 'text-xl md:text-2xl'}`}>{s.title}</h3>
                   <p className={`text-white/75 mt-2 leading-relaxed ${big ? 'text-base max-w-md' : 'text-[14.5px] line-clamp-2'}`}>{s.desc}</p>
                   <span className="inline-flex items-center gap-1.5 mt-3 text-sm font-semibold text-brand-amber">
-                    {s.view ? 'Browse equipment' : 'See your price'} <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
+                    {s.view ? 'Browse equipment' : 'Learn more and prices'} <ArrowRight size={15} className="transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
-              </button>
+              </a>
             );
           })}
         </div>

@@ -33,12 +33,32 @@ export const SERVICE_LABEL: Record<VideoService, string> = {
 export const SERVICE_VIDEOS: ServiceVideo[] = [
   {
     id: 'unaitas-sacco-team-day',
-    title: 'Unaitas Sacco team building',
+    title: 'Unaitas Sacco Mlolongo team building',
     subtitle: 'Mlolongo branch staff, 22 November',
     service: 'team',
     duration: '0:57',
     src: '/videos/unaitas-sacco-team-day.mp4',
     poster: '/videos/unaitas-sacco-team-day.jpg',
+    programId: 'tb_corporate_fullday'
+  },
+  {
+    id: 'unaitas-ndunyu-lessons',
+    title: 'What the games taught Unaitas Sacco Ndunyu',
+    subtitle: 'Trust, coordination and never giving up',
+    service: 'team',
+    duration: '1:40',
+    src: '/videos/unaitas-ndunyu-lessons.mp4',
+    poster: '/videos/unaitas-ndunyu-lessons.jpg',
+    programId: 'tb_corporate_fullday'
+  },
+  {
+    id: 'unaitas-ndunyu-team-day',
+    title: 'Unaitas Sacco Ndunyu team day',
+    subtitle: 'Games, training and time to unwind at Mimosa Park',
+    service: 'team',
+    duration: '1:15',
+    src: '/videos/unaitas-ndunyu-team-day.mp4',
+    poster: '/videos/unaitas-ndunyu-team-day.jpg',
     programId: 'tb_corporate_fullday'
   },
   {

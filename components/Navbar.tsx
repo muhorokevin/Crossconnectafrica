@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Menu, X, ArrowUpRight, Phone } from 'lucide-react';
 import { ViewState } from '../types';
 import Logo from './Logo';
+import { pathFor } from '../lib/routes';
 
 interface NavbarProps {
   currentView: ViewState;
@@ -56,7 +57,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, setView }) => {
           overHero ? 'bg-transparent' : 'bg-brand-ink/90 backdrop-blur-xl shadow-lift ring-1 ring-white/10'
         }`}
       >
-        <button onClick={() => go(ViewState.HOME)} className="flex items-center gap-2.5 pl-1 pr-3 rounded-full group" aria-label="Cross Connect Africa, home">
+        <a href="/" onClick={(e) => { e.preventDefault(); go(ViewState.HOME); }} className="flex items-center gap-2.5 pl-1 pr-3 rounded-full group" aria-label="Cross Connect Africa, home">
           <span className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center ring-1 ring-white/15">
             <Logo className="w-7 h-7" light />
           </span>
@@ -64,22 +65,23 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, setView }) => {
             <span className="block font-display font-bold text-white text-[13px] sm:text-[15px] tracking-tight whitespace-nowrap">CROSS CONNECT</span>
             <span className="block text-brand-amber text-[10px] font-semibold tracking-[0.32em] mt-1">AFRICA</span>
           </span>
-        </button>
+        </a>
 
         <ul className="hidden lg:flex items-center gap-1 rounded-full bg-white/[0.07] ring-1 ring-white/10 p-1">
           {LINKS.map(l => {
             const active = currentView === l.view;
             return (
               <li key={l.label}>
-                <button
-                  onClick={() => go(l.view)}
+                <a
+                  href={pathFor(l.view)}
+                  onClick={(e) => { e.preventDefault(); go(l.view); }}
                   aria-current={active ? 'page' : undefined}
-                  className={`h-9 px-4 rounded-full text-[14px] font-medium transition-colors ${
+                  className={`inline-flex items-center h-9 px-4 rounded-full text-[14px] font-medium transition-colors ${
                     active ? 'bg-white text-brand-ink' : 'text-white/80 hover:text-white hover:bg-white/10'
                   }`}
                 >
                   {l.label}
-                </button>
+                </a>
               </li>
             );
           })}
@@ -121,15 +123,16 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, setView }) => {
         <ul className="p-3">
           {LINKS.map((l, i) => (
             <li key={l.label}>
-              <button
-                onClick={() => go(l.view)}
+              <a
+                href={pathFor(l.view)}
+                onClick={(e) => { e.preventDefault(); go(l.view); }}
                 className={`w-full flex items-center justify-between px-4 py-3.5 rounded-2xl text-left font-display font-semibold text-2xl ${
                   currentView === l.view ? 'text-brand-amber' : 'text-white'
                 } hover:bg-white/5`}
               >
                 {l.label}
                 <span className="text-xs font-sans font-medium text-white/40">0{i + 1}</span>
-              </button>
+              </a>
             </li>
           ))}
         </ul>

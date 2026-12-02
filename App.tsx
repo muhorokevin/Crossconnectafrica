@@ -14,7 +14,10 @@ import PrivacyPolicy from './pages/PrivacyPolicy';
 import TermsOfService from './pages/TermsOfService';
 import LiabilityWaiver from './pages/LiabilityWaiver';
 import WhatsAppQuickChat from './components/WhatsAppQuickChat';
+import ServicePage from './pages/ServicePage';
 import { ViewState, GeneratedItinerary } from './types';
+import { Route, parsePath, pathFor, applyHead } from './lib/routes';
+import { findService } from './data/services';
 
 export interface BookingContextData {
   program?: Program;
@@ -38,13 +41,47 @@ export interface BookingContextData {
 }
 
 const App: React.FC = () => {
-  const [currentView, setCurrentView] = useState<ViewState>(ViewState.HOME);
+  // The page shown comes from the web address, so every page and service has its own URL
+  const [route, setRoute] = useState<Route>(() => parsePath(window.location.pathname));
+  const currentView = route.view;
   const [bookingContext, setBookingContext] = useState<BookingContextData | null>(null);
 
-  // Ensure page loads from top when view changes
+  const navigate = (view: ViewState, slug?: string) => {
+    const path = pathFor(view, slug);
+    if (path !== window.location.pathname) window.history.pushState({}, '', path);
+    setRoute({ view, slug });
+  };
+  const setCurrentView = (view: ViewState) => navigate(view);
+  const openService = (slug: string) => navigate(ViewState.SERVICE, slug);
+
+  // Back and forward buttons
   useEffect(() => {
+    const onPop = () => setRoute(parsePath(window.location.pathname));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Plain <a href="/team-building"> links anywhere on the site open inside the app (and stay crawlable)
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement).closest('a');
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin !== window.location.origin || /\.[a-z0-9]+$/i.test(url.pathname)) return;
+      e.preventDefault();
+      const r = parsePath(url.pathname);
+      navigate(r.view, r.slug);
+    };
+    document.addEventListener('click', onClick);
+    return () => document.removeEventListener('click', onClick);
+  }, []);
+
+  // Page title, Google description, canonical address; and start each page at the top
+  useEffect(() => {
+    applyHead(route);
     window.scrollTo({ top: 0, behavior: 'instant' });
-  }, [currentView]);
+  }, [route.view, route.slug]);
 
   // Fade sections in as they scroll into view (elements with the "reveal" class)
   useEffect(() => {
@@ -58,17 +95,23 @@ const App: React.FC = () => {
       els.forEach(el => io!.observe(el));
     }, 60);
     return () => { window.clearTimeout(t); io?.disconnect(); };
-  }, [currentView]);
+  }, [currentView, route.slug]);
 
   const handleNavigateToBooking = (data: BookingContextData) => {
     setBookingContext(data);
-    setCurrentView(ViewState.CALCULATOR);
+    navigate(ViewState.CALCULATOR);
   };
 
   const renderView = () => {
     switch (currentView) {
+      case ViewState.SERVICE: {
+        const service = route.slug ? findService(route.slug) : undefined;
+        return service
+          ? <ServicePage key={service.slug} service={service} setView={setCurrentView} openService={openService} onNavigateToBooking={handleNavigateToBooking} />
+          : <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} openService={openService} />;
+      }
       case ViewState.HOME:
-        return <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} />;
+        return <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} openService={openService} />;
       case ViewState.ABOUT:
         return <About setView={setCurrentView} />;
       case ViewState.GALLERY:
@@ -89,7 +132,7 @@ const App: React.FC = () => {
       case ViewState.LIABILITY_WAIVER:
         return <LiabilityWaiver />;
       default:
-        return <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} />;
+        return <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} openService={openService} />;
     }
   };
 

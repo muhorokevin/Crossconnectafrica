@@ -5,14 +5,17 @@ import { SERVICE_VIDEOS, VIDEO_SERVICES, SERVICE_LABEL, ServiceVideo, VideoServi
 interface Props {
   // Opens the quote page with the video's service preselected
   onBook?: (programId: string) => void;
+  // Show only one service (no filter buttons), e.g. on a service page
+  only?: VideoService;
+  heading?: string;
 }
 
 // Lines the first card up with the page content (max-w-7xl container), with a phone-size minimum
 const ROW_GUTTER = 'max(1.25rem, calc((100% - 80rem) / 2 + 2.5rem))';
 
 // "See us in action": phone-shaped video cards grouped by service, with a full-screen player
-const ServiceVideos: React.FC<Props> = ({ onBook }) => {
-  const [filter, setFilter] = useState<VideoService | 'all'>('all');
+const ServiceVideos: React.FC<Props> = ({ onBook, only, heading }) => {
+  const [filter, setFilter] = useState<VideoService | 'all'>(only || 'all');
   const [openId, setOpenId] = useState<string | null>(null);
   const rowRef = useRef<HTMLDivElement>(null);
 
@@ -49,7 +52,7 @@ const ServiceVideos: React.FC<Props> = ({ onBook }) => {
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 md:mb-10">
             <div className="max-w-2xl reveal">
               <p className="eyebrow text-brand-amber">Watch</p>
-              <h2 id="videos-heading" className="font-display font-bold text-4xl md:text-6xl leading-[1.02] mt-4">See us in action.</h2>
+              <h2 id="videos-heading" className="font-display font-bold text-4xl md:text-6xl leading-[1.02] mt-4">{heading || 'See us in action.'}</h2>
               <p className="text-white/65 text-lg mt-4 leading-relaxed">Short videos from real team days, safety lessons and site checks. Tap one to watch with sound.</p>
             </div>
             <div className="hidden lg:flex gap-2 shrink-0">
@@ -59,7 +62,7 @@ const ServiceVideos: React.FC<Props> = ({ onBook }) => {
           </div>
 
           {/* Service filter */}
-          <div role="tablist" aria-label="Filter videos by service" className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 mb-6">
+          {!only && <div role="tablist" aria-label="Filter videos by service" className="flex gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 sm:mx-0 sm:px-0 mb-6">
             {VIDEO_SERVICES.map(s => {
               const n = s.id === 'all' ? SERVICE_VIDEOS.length : SERVICE_VIDEOS.filter(v => v.service === s.id).length;
               const on = filter === s.id;
@@ -77,7 +80,7 @@ const ServiceVideos: React.FC<Props> = ({ onBook }) => {
                 </button>
               );
             })}
-          </div>
+          </div>}
         </div>
 
         {/* Card row */}

@@ -2,6 +2,7 @@ import React from 'react';
 import { Instagram, Mail, Phone, MapPin, ArrowUpRight } from 'lucide-react';
 import { ViewState } from '../types';
 import Logo from './Logo';
+import { SERVICE_PAGES } from '../data/services';
 
 interface FooterProps {
   setView?: (view: ViewState) => void;
@@ -29,7 +30,7 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
       <div className="rounded-[28px] sm:rounded-[36px] bg-brand-ink text-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 sm:px-10 pt-16 md:pt-20 pb-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-12 mb-16">
-            <div className="md:col-span-5">
+            <div className="md:col-span-4">
               <div className="flex items-center gap-3 mb-6">
                 <span className="w-12 h-12 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center"><Logo light className="w-8 h-8" /></span>
                 <div className="leading-none">
@@ -52,22 +53,21 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
             <div className="md:col-span-2">
               <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40 mb-5">Explore</h3>
               <ul className="space-y-3">
-                <li><button onClick={(e) => go(e, ViewState.ABOUT)} className={linkCls}>About us</button></li>
-                <li><button onClick={(e) => go(e, ViewState.CALCULATOR)} className={linkCls}>Get a quote</button></li>
-                <li><button onClick={(e) => go(e, ViewState.EVENTS)} className={linkCls}>Events and hikes</button></li>
-                <li><button onClick={(e) => go(e, ViewState.GALLERY)} className={linkCls}>Gallery</button></li>
-                <li><button onClick={(e) => go(e, ViewState.SHOP)} className={linkCls}>Safety equipment</button></li>
+                <li><a href="/about" className={linkCls}>About us</a></li>
+                <li><a href="/get-a-quote" className={linkCls}>Get a quote</a></li>
+                <li><a href="/events" className={linkCls}>Events and hikes</a></li>
+                <li><a href="/gallery" className={linkCls}>Gallery</a></li>
+                <li><a href="/safety-equipment" className={linkCls}>Safety equipment</a></li>
+                <li><a href="/contact" className={linkCls}>Contact</a></li>
+                <li><a href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf" download className={linkCls}>Rate card 2026 (PDF)</a></li>
+                <li><a href="/docs/Cross_Connect_Africa_Company_Profile_2026.pdf" download className={linkCls}>Company profile (PDF)</a></li>
               </ul>
             </div>
 
-            <div className="md:col-span-2">
-              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40 mb-5">Documents</h3>
+            <div className="md:col-span-3">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40 mb-5">Services</h3>
               <ul className="space-y-3">
-                <li><a href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf" download className={linkCls}>Rate card 2026</a></li>
-                <li><a href="/docs/Cross_Connect_Africa_Company_Profile_2026.pdf" download className={linkCls}>Company profile</a></li>
-                <li><button onClick={(e) => go(e, ViewState.PRIVACY_POLICY)} className={linkCls}>Privacy policy</button></li>
-                <li><button onClick={(e) => go(e, ViewState.TERMS_OF_SERVICE)} className={linkCls}>Terms of service</button></li>
-                <li><button onClick={(e) => go(e, ViewState.LIABILITY_WAIVER)} className={linkCls}>Liability waiver</button></li>
+                {SERVICE_PAGES.map(s => <li key={s.slug}><a href={`/${s.slug}`} className={linkCls}>{s.name}</a></li>)}
               </ul>
             </div>
 
@@ -103,8 +103,16 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
           </p>
 
           <div className="border-t border-white/10 pt-6 flex flex-col md:flex-row justify-between gap-2 text-sm text-white/40">
-            <p>&copy; {new Date().getFullYear()} Cross Connect Africa Ltd. All rights reserved.</p>
-            <p>Connecting People. Building Resilience. Saving Lives.</p>
+            <p>
+              &copy; {new Date().getFullYear()} Cross Connect Africa Ltd.
+              <a href="/privacy-policy" className="ml-3 hover:text-white">Privacy</a>
+              <a href="/terms" className="ml-3 hover:text-white">Terms</a>
+              <a href="/liability-waiver" className="ml-3 hover:text-white">Liability waiver</a>
+            </p>
+            <p>
+              <a href="https://www.crossconnectafrica.co.ke" className="hover:text-white transition-colors">www.crossconnectafrica.co.ke</a>
+              <span className="mx-2">·</span>Connecting People. Building Resilience. Saving Lives.
+            </p>
           </div>
         </div>
       </div>

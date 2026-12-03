@@ -30,7 +30,7 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
       <div className="rounded-[28px] sm:rounded-[36px] bg-brand-ink text-white overflow-hidden">
         <div className="max-w-7xl mx-auto px-6 sm:px-10 pt-16 md:pt-20 pb-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-12 mb-16">
-            <div className="md:col-span-4">
+            <div className="md:col-span-3">
               <div className="flex items-center gap-3 mb-6">
                 <span className="w-12 h-12 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center"><Logo light className="w-8 h-8" /></span>
                 <div className="leading-none">
@@ -59,12 +59,22 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
                 <li><a href="/gallery" className={linkCls}>Gallery</a></li>
                 <li><a href="/safety-equipment" className={linkCls}>Safety equipment</a></li>
                 <li><a href="/contact" className={linkCls}>Contact</a></li>
+              </ul>
+            </div>
+
+            <div className="md:col-span-2">
+              <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40 mb-5">Documents</h3>
+              <ul className="space-y-3">
+                <li><a href="/terms" className={linkCls}>Terms &amp; conditions</a></li>
+                <li><a href="/liability-waiver" className={linkCls}>Liability waiver</a></li>
+                <li><a href="/parental-consent" className={linkCls}>Parental consent form</a></li>
+                <li><a href="/privacy-policy" className={linkCls}>Privacy policy</a></li>
                 <li><a href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf" download className={linkCls}>Rate card 2026 (PDF)</a></li>
                 <li><a href="/docs/Cross_Connect_Africa_Company_Profile_2026.pdf" download className={linkCls}>Company profile (PDF)</a></li>
               </ul>
             </div>
 
-            <div className="md:col-span-3">
+            <div className="md:col-span-2">
               <h3 className="text-xs font-semibold uppercase tracking-[0.18em] text-white/40 mb-5">Services</h3>
               <ul className="space-y-3">
                 {SERVICE_PAGES.map(s => <li key={s.slug}><a href={`/${s.slug}`} className={linkCls}>{s.name}</a></li>)}
@@ -84,7 +94,7 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
                 </li>
                 <li className="flex items-start gap-3">
                   <Mail size={17} className="text-brand-amber shrink-0 mt-0.5" />
-                  <a href="mailto:crossconnectmissions@protonmail.com" className="break-all hover:text-white transition-colors">crossconnectmissions@protonmail.com</a>
+                  <a href="mailto:crossconnectmissions@protonmail.com" className="hover:text-white transition-colors">crossconnectmissions@<wbr />protonmail.com</a>
                 </li>
               </ul>
               <div className="flex gap-2 mt-6">
@@ -104,10 +114,7 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
 
           <div className="border-t border-white/10 pt-6 flex flex-col md:flex-row justify-between gap-2 text-sm text-white/40">
             <p>
-              &copy; {new Date().getFullYear()} Cross Connect Africa Ltd.
-              <a href="/privacy-policy" className="ml-3 hover:text-white">Privacy</a>
-              <a href="/terms" className="ml-3 hover:text-white">Terms</a>
-              <a href="/liability-waiver" className="ml-3 hover:text-white">Liability waiver</a>
+              &copy; {new Date().getFullYear()} Cross Connect Africa Ltd. All rights reserved.
             </p>
             <p>
               <a href="https://www.crossconnectafrica.co.ke" className="hover:text-white transition-colors">www.crossconnectafrica.co.ke</a>

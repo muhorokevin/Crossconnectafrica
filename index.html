@@ -364,8 +364,9 @@
         @page {
           margin: 1cm;
         }
-        body {
+        html, body, #root > div {
           background-color: white !important;
+          min-height: 0 !important;
         }
         .noise-overlay::before {
           display: none !important;

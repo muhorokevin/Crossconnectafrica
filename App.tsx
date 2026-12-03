@@ -15,6 +15,7 @@ import TermsOfService from './pages/TermsOfService';
 import LiabilityWaiver from './pages/LiabilityWaiver';
 import WhatsAppQuickChat from './components/WhatsAppQuickChat';
 import ServicePage from './pages/ServicePage';
+import ParentalConsent from './pages/ParentalConsent';
 import { ViewState, GeneratedItinerary } from './types';
 import { Route, parsePath, pathFor, applyHead } from './lib/routes';
 import { findService } from './data/services';
@@ -131,6 +132,8 @@ const App: React.FC = () => {
         return <TermsOfService />;
       case ViewState.LIABILITY_WAIVER:
         return <LiabilityWaiver />;
+      case ViewState.PARENTAL_CONSENT:
+        return <ParentalConsent />;
       default:
         return <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} openService={openService} />;
     }

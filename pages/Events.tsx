@@ -31,6 +31,16 @@ export interface ExtendedEvent extends Event {
   meetingPoint: string;
 }
 
+// Foreigner (non-resident) prices for hikes and camps: KES price converted at about
+// KES 129 per US dollar, plus 50% to cover higher non-resident park and conservancy fees,
+// rounded to the nearest $5.
+const KES_PER_USD = 129;
+const NON_RESIDENT_MARKUP = 1.5;
+export const foreignerUsd = (e: { price: number; categoryType: EventCategory }) =>
+  e.categoryType === 'hike' || e.categoryType === 'camping'
+    ? Math.round((e.price / KES_PER_USD) * NON_RESIDENT_MARKUP / 5) * 5
+    : null;
+
 const CATEGORY_TABS: { id: 'all' | EventCategory; label: string }[] = [
   { id: 'all', label: 'All Events' },
   { id: 'fire_safety', label: 'Fire Safety Training' },
@@ -54,7 +64,7 @@ export const mockEvents: ExtendedEvent[] = [
     month: 'Jan',
     location: 'Ol Olokwe Summit Ridge',
     county: 'Samburu County',
-    durationLabel: '2 Days · 1 Night Trail',
+    durationLabel: '2-Day Guided Hike',
     difficultyOrLevel: 'Moderate Ridge Ascent · 2,000m',
     price: 12000,
     seatsAvailable: 24,
@@ -68,7 +78,8 @@ export const mockEvents: ExtendedEvent[] = [
       'Return overland transport from Nairobi',
       'Licensed wilderness guides & certified EMT medic',
       'Samburu community conservancy & ranger fees',
-      'Hot trail meals, purified water & briefing pack'
+      'Hot trail meals, purified water & briefing pack',
+      'Overnight guesthouse stay near the trailhead'
     ],
     addons: [{ name: 'Trekking Poles Rental', price: 800 }],
     meetingPoint: 'Kencom / Nairobi CBD 05:30 Departure',
@@ -76,6 +87,7 @@ export const mockEvents: ExtendedEvent[] = [
     itinerary: [
       { time: 'Day 1 · 05:30', task: 'Nairobi departure northbound via Isiolo into Samburu plains' },
       { time: 'Day 1 · 13:30', task: 'Conservancy briefing & lower granite boulder approach' },
+      { time: 'Day 1 · 18:00', task: 'Check in to the guesthouse, dinner & trail briefing' },
       { time: 'Day 2 · 05:45', task: 'Sunrise summit push across the cycad plateau rim' },
       { time: 'Day 2 · 12:30', task: 'Guided descent, community lunch & Nairobi return' }
     ]
@@ -331,7 +343,7 @@ Event: ${event.title}
 Category: ${CATEGORY_LABEL[event.categoryType]}
 Location: ${event.location}, ${event.county}
 Date: ${event.date}
-Rate: ${formatPrice(event.price)} per person
+Rate: ${formatPrice(event.price)} per person${foreignerUsd(event) ? ` (foreigners: USD ${foreignerUsd(event)})` : ''}
 
 Hello! I would like to book a spot or inquire about a group booking for this event.`;
     window.open(`https://wa.me/254710974670?text=${encodeURIComponent(message)}`, '_blank');
@@ -433,6 +445,7 @@ Hello! I would like to book a spot or inquire about a group booking for this eve
                   <span className="text-2xl font-serif font-bold text-brand-green tabular-nums">
                     {formatPrice(featuredEvent.price)}
                   </span>
+                  {foreignerUsd(featuredEvent) && <span className="text-[13px] text-gray-500 block mt-0.5">Foreigners: <strong className="text-brand-green tabular-nums">USD {foreignerUsd(featuredEvent)}</strong></span>}
                 </div>
                 <button
                   type="button"
@@ -539,6 +552,7 @@ Hello! I would like to book a spot or inquire about a group booking for this eve
                     <span className="text-lg font-serif font-bold text-brand-green tabular-nums">
                       {formatPrice(event.price)}
                     </span>
+                    {foreignerUsd(event) && <span className="text-xs text-gray-500 block">Foreigners: <strong className="text-brand-green tabular-nums">USD {foreignerUsd(event)}</strong></span>}
                   </div>
                   <span className="text-xs font-bold text-brand-green group-hover:text-brand-gold flex items-center gap-1.5 whitespace-nowrap shrink-0">
                     <span>Inspect Details</span>
@@ -717,6 +731,7 @@ Hello! I would like to book a spot or inquire about a group booking for this eve
                   <div className="text-3xl font-serif font-bold text-brand-green tabular-nums">
                     {formatPrice(selectedEvent.price)}
                   </div>
+                  {foreignerUsd(selectedEvent) && <span className="text-sm text-gray-500 block mt-1">Foreigners (non-residents): <strong className="text-brand-green tabular-nums">USD {foreignerUsd(selectedEvent)}</strong> per person</span>}
                 </div>
                 <button
                   type="button"

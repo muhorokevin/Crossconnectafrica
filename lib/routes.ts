@@ -14,7 +14,8 @@ const VIEW_PATHS: Partial<Record<ViewState, string>> = {
   [ViewState.CONTACT]: '/contact',
   [ViewState.PRIVACY_POLICY]: '/privacy-policy',
   [ViewState.TERMS_OF_SERVICE]: '/terms',
-  [ViewState.LIABILITY_WAIVER]: '/liability-waiver'
+  [ViewState.LIABILITY_WAIVER]: '/liability-waiver',
+  [ViewState.PARENTAL_CONSENT]: '/parental-consent'
 };
 
 export interface Route { view: ViewState; slug?: string }
@@ -61,8 +62,9 @@ const PAGE_META: Partial<Record<ViewState, { title: string; description: string 
     description: 'Call or WhatsApp 0710 974 670, or visit us at Valley View Office Park, Nairobi. We reply with a written quote.'
   },
   [ViewState.PRIVACY_POLICY]: { title: 'Privacy Policy | Cross Connect Africa', description: 'How Cross Connect Africa handles your personal information.' },
-  [ViewState.TERMS_OF_SERVICE]: { title: 'Terms of Service | Cross Connect Africa', description: 'Terms for booking Cross Connect Africa services.' },
-  [ViewState.LIABILITY_WAIVER]: { title: 'Liability Waiver | Cross Connect Africa', description: 'Participant liability waiver for Cross Connect Africa activities.' }
+  [ViewState.TERMS_OF_SERVICE]: { title: 'Terms & Conditions | Cross Connect Africa', description: 'Booking terms for Cross Connect Africa: quotes, the 50% deposit, payment, travel outside Nairobi, cancellations and refunds.' },
+  [ViewState.LIABILITY_WAIVER]: { title: 'Liability Waiver & Medical Declaration | Cross Connect Africa', description: 'Printable liability waiver and medical declaration for participants in Cross Connect Africa team building, training, hikes and camps.' },
+  [ViewState.PARENTAL_CONSENT]: { title: 'Parent or Guardian Consent Form | Cross Connect Africa', description: 'Printable consent form for participants under 18 in Cross Connect Africa school, youth and family activities.' }
 };
 
 const setMeta = (selector: string, attr: string, value: string) => {

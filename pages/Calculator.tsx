@@ -245,7 +245,7 @@ const CATEGORY_BLURB: Record<string, string> = {
   hosting: 'An MC for your wedding, gala or company event'
 };
 
-type StepId = 'service' | 'details' | 'location' | 'extras' | 'contact' | 'review';
+type StepId = 'service' | 'details' | 'location' | 'extras' | 'contact' | 'invoice' | 'review';
 
 
 // ============================================================
@@ -639,6 +639,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
     ...(!isSelfContained ? [{ id: 'location' as StepId, title: 'Location' }] : []),
     ...(visibleAddons.length > 0 || !isSelfContained ? [{ id: 'extras' as StepId, title: 'Extras' }] : []),
     { id: 'contact', title: 'Your details' },
+    { id: 'invoice', title: 'Invoice' },
     { id: 'review', title: 'Send' }
   ];
   const rawIdx = steps.findIndex(s => s.id === stepId);
@@ -646,6 +647,9 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
   const current = steps[idx];
   const next = steps[idx + 1];
   const contactMissing = !clientInfo.leadContact.trim() || clientInfo.leadPhone.replace(/\D/g, '').length < 9;
+  // Kenyan KRA PIN: a letter (P for companies, A for individuals), 9 digits, a letter
+  const pinValid = /^[AP]\d{9}[A-Z]$/.test(clientInfo.kraPin);
+  const invoiceIncomplete = clientInfo.needEtims && (!clientInfo.companyName.trim() || !pinValid);
 
   const goTo = (i: number) => {
     const target = steps[Math.max(0, Math.min(steps.length - 1, i))];
@@ -656,6 +660,8 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
   };
   const goNext = () => {
     if (current.id === 'contact' && contactMissing) { setShowErrors(true); return; }
+    if (current.id === 'invoice' && clientInfo.needEtims && (!clientInfo.companyName.trim() || !pinValid)) { setShowErrors(true); return; }
+    setShowErrors(false);
     goTo(idx + 1);
   };
   const goBack = () => goTo(idx - 1);
@@ -1087,11 +1093,33 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
                       <input id="c-email" type="email" autoComplete="email" value={clientInfo.leadEmail} onChange={(e) => setClientInfo(p => ({ ...p, leadEmail: e.target.value }))} className={inputClass} placeholder="name@example.com" />
                     </div>
                   </div>
-                  <Toggle checked={clientInfo.needEtims} onChange={(v) => setClientInfo(p => ({ ...p, needEtims: v }))} title="We need an eTIMS tax invoice" sub="Add your registered company name and KRA PIN." />
+                </div>
+              </>
+            )}
+
+            {/* 6. eTIMS TAX INVOICE */}
+            {current.id === 'invoice' && (
+              <>
+                <StepHeader n={idx + 1} total={steps.length} title="Do you need an eTIMS invoice?" hint="Companies and organisations that claim VAT or expenses usually need one. We issue it in your company's name with your KRA PIN." />
+                <div className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <Choice selected={!clientInfo.needEtims} onClick={() => setClientInfo(p => ({ ...p, needEtims: false }))} icon={<User size={18} />} title="No, a normal receipt is fine" sub="For individuals, families and groups" />
+                    <Choice selected={clientInfo.needEtims} onClick={() => setClientInfo(p => ({ ...p, needEtims: true, companyName: p.companyName || p.organization }))} icon={<FileText size={18} />} title="Yes, we need an eTIMS invoice" sub="Add your company name and KRA PIN" />
+                  </div>
                   {clientInfo.needEtims && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                      <input type="text" value={clientInfo.companyName} onChange={(e) => setClientInfo(p => ({ ...p, companyName: e.target.value }))} className={inputClass} placeholder="Registered company name" aria-label="Registered company name" />
-                      <input type="text" value={clientInfo.kraPin} onChange={(e) => setClientInfo(p => ({ ...p, kraPin: e.target.value.toUpperCase() }))} className={`${inputClass} font-mono`} placeholder="KRA PIN, e.g. P051XXXXXXZ" aria-label="Company KRA PIN" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <div>
+                        <FieldLabel htmlFor="c-company"><span className="inline-flex items-center gap-1.5"><Building2 size={15} className="text-brand-gold" /> Registered company name</span></FieldLabel>
+                        <input id="c-company" type="text" autoComplete="organization" value={clientInfo.companyName} onChange={(e) => setClientInfo(p => ({ ...p, companyName: e.target.value }))} className={`${inputClass} ${showErrors && !clientInfo.companyName.trim() ? 'ring-2 ring-red-400' : ''}`} placeholder="As registered with KRA" aria-invalid={showErrors && !clientInfo.companyName.trim()} />
+                        {showErrors && !clientInfo.companyName.trim() && <p className="text-sm text-red-600 mt-1.5">Please add the company name for the invoice.</p>}
+                      </div>
+                      <div>
+                        <FieldLabel htmlFor="c-pin"><span className="inline-flex items-center gap-1.5"><ShieldCheck size={15} className="text-brand-gold" /> KRA PIN</span></FieldLabel>
+                        <input id="c-pin" type="text" inputMode="text" autoCapitalize="characters" maxLength={11} value={clientInfo.kraPin} onChange={(e) => setClientInfo(p => ({ ...p, kraPin: e.target.value.toUpperCase().replace(/\s/g, '') }))} className={`${inputClass} font-mono tracking-wider ${showErrors && !pinValid ? 'ring-2 ring-red-400' : ''}`} placeholder="e.g. P051234567Q" aria-invalid={showErrors && !pinValid} />
+                        {showErrors && !pinValid
+                          ? <p className="text-sm text-red-600 mt-1.5">A KRA PIN is 11 characters: a letter, 9 numbers and a letter.</p>
+                          : <p className="text-sm text-brand-green/55 mt-1.5">11 characters, starting with P (companies) or A (individuals).</p>}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -1119,6 +1147,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
                     <p className="text-xs font-semibold text-brand-green/50 uppercase tracking-wider">Prepared for</p>
                     <p className="font-semibold text-brand-green mt-1">{clientName || clientInfo.leadContact || 'Not given'}</p>
                     <p className="text-brand-green/65">{[clientInfo.leadContact, clientInfo.leadPhone, clientInfo.leadEmail].filter(Boolean).join(' · ')}</p>
+                    <p className="text-brand-green/65 mt-1">{clientInfo.needEtims ? <>eTIMS invoice to <strong className="text-brand-green">{clientInfo.companyName}</strong>, KRA PIN <strong className="text-brand-green font-mono">{clientInfo.kraPin}</strong></> : 'Normal receipt (no eTIMS invoice)'}</p>
                   </div>
                   <div className="rounded-2xl bg-brand-sand/70 p-4 flex flex-col justify-between gap-2">
                     <p className="text-brand-green/65">Something to change?</p>
@@ -1134,6 +1163,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
                 <div className="text-xs text-brand-green/50 leading-relaxed mt-5 space-y-1">
                   <p className="flex gap-1.5"><ShieldCheck size={14} className="text-brand-green shrink-0" /> A 50% deposit confirms your date. The balance is due on completion.</p>
                   <p>Prices in Kenya shillings, excluding any taxes that apply. Quotes are valid for 30 days. Venue, food and outside services are billed at cost.</p>
+                  <p>By booking you agree to our <a href="/terms" className="underline font-semibold text-brand-green">terms and conditions</a>. Every participant signs our <a href="/liability-waiver" className="underline font-semibold text-brand-green">liability waiver</a>, and under-18s need a <a href="/parental-consent" className="underline font-semibold text-brand-green">parental consent form</a>.</p>
                 </div>
               </>
             )}
@@ -1204,7 +1234,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
             </div>
             )}
             {current.id !== 'review' && (
-              <button type="button" onClick={() => contactMissing ? goTo(steps.findIndex(s => s.id === 'contact')) : goTo(steps.length - 1)} className="w-full mt-3 h-12 rounded-full ring-1 ring-brand-green/15 bg-white text-brand-green text-sm font-semibold hover:ring-brand-green/40 flex items-center justify-center gap-2">
+              <button type="button" onClick={() => contactMissing ? goTo(steps.findIndex(s => s.id === 'contact')) : invoiceIncomplete ? goTo(steps.findIndex(s => s.id === 'invoice')) : goTo(steps.length - 1)} className="w-full mt-3 h-12 rounded-full ring-1 ring-brand-green/15 bg-white text-brand-green text-sm font-semibold hover:ring-brand-green/40 flex items-center justify-center gap-2">
                 <MessageCircle size={16} className="text-[#1fb857]" /> {contactMissing ? 'Done? Add your details and send' : 'Done? Review and send'}
               </button>
             )}

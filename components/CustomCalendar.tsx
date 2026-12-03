@@ -79,12 +79,12 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({ value, onChange, classN
     // 1. Block past dates
     if (dateToCheck < today) return true;
 
-    // 2. Block dates that coincide with mockEvents
-    const yStr = year;
-    const mStr = String(month + 1).padStart(2, '0');
-    const dStr = String(day).padStart(2, '0');
-    const dateString = `${yStr}-${mStr}-${dStr}`;
+    return false;
+  }
 
+  // Days with one of our public events stay bookable; they are only marked, and we confirm crew availability
+  const hasPublicEvent = (day: number) => {
+    const dateString = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     return mockEvents.some(event => event.date === dateString);
   }
 
@@ -128,11 +128,13 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({ value, onChange, classN
                 {blanks.map((_, i) => <div key={`blank-${i}`} />)}
                 {days.map(day => {
                     const disabled = isDateDisabled(day);
+                    const eventDay = !disabled && hasPublicEvent(day);
                     return (
                         <button
                             key={day}
                             disabled={disabled}
                             onClick={() => handleDateClick(day)}
+                            title={eventDay ? 'We have a public event this day. You can still book; we will confirm availability.' : undefined}
                             className={`h-8 w-8 rounded-full flex items-center justify-center text-sm transition-all relative group
                                 ${isSelected(day) ? 'bg-brand-green text-white font-bold shadow-md transform scale-105' : 'hover:bg-brand-gold/20 text-gray-700 hover:text-brand-green'}
                                 ${isToday(day) && !isSelected(day) ? 'border border-brand-gold text-brand-green font-bold' : ''}
@@ -140,12 +142,8 @@ const CustomCalendar: React.FC<CustomCalendarProps> = ({ value, onChange, classN
                             `}
                         >
                             {day}
-                            {/* Hover info for disabled event dates */}
-                            {disabled && (
-                              <div className="absolute -top-8 left-1/2 -translate-x-1/2 hidden group-hover:block bg-brand-green text-white text-[8px] px-2 py-1 rounded whitespace-nowrap z-50">
-                                Unavailable
-                              </div>
-                            )}
+                            {/* Small dot on days with one of our public events (still bookable) */}
+                            {eventDay && <span aria-hidden="true" className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-brand-gold" />}
                         </button>
                     );
                 })}

@@ -69,8 +69,8 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
                 <li><a href="/liability-waiver" className={linkCls}>Liability waiver</a></li>
                 <li><a href="/parental-consent" className={linkCls}>Parental consent form</a></li>
                 <li><a href="/privacy-policy" className={linkCls}>Privacy policy</a></li>
-                <li><a href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf" download className={linkCls}>Rate card 2026 (PDF)</a></li>
-                <li><a href="/docs/Cross_Connect_Africa_Company_Profile_2026.pdf" download className={linkCls}>Company profile (PDF)</a></li>
+                <li><a href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf" target="_blank" rel="noopener noreferrer" className={linkCls}>Rate card 2026 (PDF)</a></li>
+                <li><a href="/docs/Cross_Connect_Africa_Company_Profile_2026.pdf" target="_blank" rel="noopener noreferrer" className={linkCls}>Company profile (PDF)</a></li>
               </ul>
             </div>
 

@@ -26,8 +26,8 @@ const LegalPage: React.FC<Props> = ({ eyebrow, title, updated, intro, pdfHref, s
             <Printer size={16} /> Print
           </button>
           {pdfHref && (
-            <a href={pdfHref} download className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green text-sm font-semibold hover:ring-brand-green/40">
-              <Download size={16} /> Download PDF
+            <a href={pdfHref} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green text-sm font-semibold hover:ring-brand-green/40">
+              <Download size={16} /> Open PDF
             </a>
           )}
         </div>

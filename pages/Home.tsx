@@ -207,7 +207,7 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
             <p className="eyebrow text-brand-gold">What we do</p>
             <h2 className="font-display font-bold text-brand-green text-4xl md:text-6xl leading-[1.02] mt-4">Book one service, or combine a few into one day.</h2>
           </div>
-          <a href={RATE_CARD_PDF_URL} download className="reveal inline-flex items-center gap-2 h-12 px-5 rounded-full ring-1 ring-brand-green/20 text-brand-green font-semibold hover:bg-brand-green hover:text-white transition-colors shrink-0 self-start md:self-auto">
+          <a href={RATE_CARD_PDF_URL} target="_blank" rel="noopener noreferrer" className="reveal inline-flex items-center gap-2 h-12 px-5 rounded-full ring-1 ring-brand-green/20 text-brand-green font-semibold hover:bg-brand-green hover:text-white transition-colors shrink-0 self-start md:self-auto">
             <Download size={17} /> 2026 rate card
           </a>
         </div>
@@ -368,7 +368,7 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
                 Get your price
                 <span className="w-10 h-10 rounded-full bg-brand-ink text-brand-amber flex items-center justify-center transition-transform group-hover:rotate-45"><ArrowUpRight size={18} /></span>
               </button>
-              <a href={COMPANY_PROFILE_PDF_URL} download className="inline-flex items-center justify-center gap-2 h-14 px-7 rounded-full bg-white/10 backdrop-blur-md ring-1 ring-white/25 text-white font-semibold text-base hover:bg-white/20 transition-colors">
+              <a href={COMPANY_PROFILE_PDF_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center gap-2 h-14 px-7 rounded-full bg-white/10 backdrop-blur-md ring-1 ring-white/25 text-white font-semibold text-base hover:bg-white/20 transition-colors">
                 <Download size={18} /> Company profile
               </a>
             </div>

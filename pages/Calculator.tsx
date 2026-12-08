@@ -736,10 +736,10 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
             <p className="text-lg text-brand-green/65 mt-4 leading-relaxed">A few quick questions. Your price updates as you go, and you can send it to us on WhatsApp at the end.</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button onClick={() => setShowPdfModal(RATE_CARD_PDF_URL)} className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green text-sm font-semibold hover:ring-brand-green/40">
+            <a href={RATE_CARD_PDF_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green text-sm font-semibold hover:ring-brand-green/40">
               <Eye size={16} /> Rate card
-            </button>
-            <a href={COMPANY_PROFILE_PDF_URL} download className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green text-sm font-semibold hover:ring-brand-green/40">
+            </a>
+            <a href={COMPANY_PROFILE_PDF_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green text-sm font-semibold hover:ring-brand-green/40">
               <FileText size={16} /> Company profile
             </a>
           </div>

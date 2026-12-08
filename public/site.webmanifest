@@ -1,0 +1,14 @@
+{
+  "name": "Cross Connect Africa",
+  "short_name": "Cross Connect",
+  "description": "Team building, first aid and fire safety training, event medics and MC services anywhere in Kenya.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f2ea",
+  "theme_color": "#0c2a21",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

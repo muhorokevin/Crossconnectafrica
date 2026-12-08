@@ -182,7 +182,7 @@ ${form.message || 'Kindly share package options, itinerary and official quote.'}
               <div className="flex items-center gap-2 shrink-0">
                 <a
                   href="/docs/Cross_Connect_Africa_Company_Profile_2026.pdf"
-                  download="Cross_Connect_Africa_Company_Profile_2026.pdf"
+                  target="_blank" rel="noopener noreferrer"
                   className="px-3.5 py-2 bg-brand-green text-brand-gold rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-brand-gold hover:text-brand-green transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <Download size={13} />
@@ -190,7 +190,7 @@ ${form.message || 'Kindly share package options, itinerary and official quote.'}
                 </a>
                 <a
                   href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf"
-                  download="Cross_Connect_Africa_Rate_Card_2026.pdf"
+                  target="_blank" rel="noopener noreferrer"
                   className="px-3.5 py-2 bg-white text-brand-green border border-brand-green/20 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-brand-sand transition-all shadow-sm flex items-center gap-1.5"
                 >
                   <Download size={13} />

@@ -9,6 +9,7 @@ import {
   GlassWater, Wrench, Tent, Footprints, Sun, FireExtinguisher, Cross
 } from 'lucide-react';
 import { Product, ShopSectionId } from '../types';
+import { KRA_PIN } from '../lib/company';
 
 interface SectionConfig {
   id: ShopSectionId;
@@ -1532,7 +1533,7 @@ const Shop: React.FC = () => {
               We supply schools, corporate headquarters, safari camps, and NGOs across Kenya with certified DOSHS first aid replenishment, fire extinguisher supply/servicing, and customized corporate team merchandise.
             </p>
             <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 text-[13px] text-gray-300 pt-2 font-mono">
-              <span className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-brand-gold" /> KRA PIN Registered</span>
+              <span className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-brand-gold" /> KRA PIN {KRA_PIN}</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-brand-gold" /> Statutory DOSHS Approval</span>
               <span className="flex items-center gap-1.5"><CheckCircle2 size={13} className="text-brand-gold" /> Countrywide Courier Delivery</span>
             </div>

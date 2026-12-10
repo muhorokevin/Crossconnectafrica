@@ -58,6 +58,7 @@ const Footer: React.FC<FooterProps> = ({ setView }) => {
                 <li><a href="/events" className={linkCls}>Events and hikes</a></li>
                 <li><a href="/gallery" className={linkCls}>Gallery</a></li>
                 <li><a href="/safety-equipment" className={linkCls}>Safety equipment</a></li>
+                <li><a href="/camera" className={linkCls}>Disposable camera</a></li>
                 <li><a href="/contact" className={linkCls}>Contact</a></li>
               </ul>
             </div>

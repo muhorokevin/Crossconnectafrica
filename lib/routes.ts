@@ -15,18 +15,21 @@ const VIEW_PATHS: Partial<Record<ViewState, string>> = {
   [ViewState.PRIVACY_POLICY]: '/privacy-policy',
   [ViewState.TERMS_OF_SERVICE]: '/terms',
   [ViewState.LIABILITY_WAIVER]: '/liability-waiver',
-  [ViewState.PARENTAL_CONSENT]: '/parental-consent'
+  [ViewState.PARENTAL_CONSENT]: '/parental-consent',
+  [ViewState.CAMERA]: '/camera'
 };
 
 export interface Route { view: ViewState; slug?: string }
 
 export const pathFor = (view: ViewState, slug?: string) =>
-  view === ViewState.SERVICE && slug ? `/${slug}` : VIEW_PATHS[view] || '/';
+  view === ViewState.SERVICE && slug ? `/${slug}` : view === ViewState.CAMERA && slug ? `/camera/${slug}` : VIEW_PATHS[view] || '/';
 
 export const parsePath = (pathname: string): Route => {
   const clean = '/' + pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
   const view = (Object.keys(VIEW_PATHS) as ViewState[]).find(v => VIEW_PATHS[v] === clean);
   if (view) return { view };
+  // /camera/host is the sign-in for hosts; /camera/<code> is one event
+  if (clean.startsWith('/camera/')) return { view: ViewState.CAMERA, slug: clean.slice(8) };
   const slug = clean.slice(1);
   if (findService(slug)) return { view: ViewState.SERVICE, slug };
   return { view: ViewState.HOME };
@@ -64,7 +67,11 @@ const PAGE_META: Partial<Record<ViewState, { title: string; description: string 
   [ViewState.PRIVACY_POLICY]: { title: 'Privacy Policy | Cross Connect Africa', description: 'How Cross Connect Africa handles your personal information.' },
   [ViewState.TERMS_OF_SERVICE]: { title: 'Terms & Conditions | Cross Connect Africa', description: 'Booking terms for Cross Connect Africa: quotes, the 50% deposit, payment, travel outside Nairobi, cancellations and refunds.' },
   [ViewState.LIABILITY_WAIVER]: { title: 'Liability Waiver & Medical Declaration | Cross Connect Africa', description: 'Printable liability waiver and medical declaration for participants in Cross Connect Africa team building, training, hikes and camps.' },
-  [ViewState.PARENTAL_CONSENT]: { title: 'Parent or Guardian Consent Form | Cross Connect Africa', description: 'Printable consent form for participants under 18 in Cross Connect Africa school, youth and family activities.' }
+  [ViewState.PARENTAL_CONSENT]: { title: 'Parent or Guardian Consent Form | Cross Connect Africa', description: 'Printable consent form for participants under 18 in Cross Connect Africa school, youth and family activities.' },
+  [ViewState.CAMERA]: {
+    title: 'Disposable Camera for Events in Kenya | Cross Connect Africa',
+    description: 'Guests scan one QR code, take film-style photos on their phones, and everyone shares the same album. For weddings, team days, schools and parties in Kenya.'
+  }
 };
 
 const setMeta = (selector: string, attr: string, value: string) => {
@@ -90,6 +97,16 @@ export const applyHead = (route: Route) => {
   setMeta('meta[name="twitter:url"]', 'content', url);
   setMeta('meta[name="twitter:title"]', 'content', meta.title);
   setMeta('meta[name="twitter:description"]', 'content', meta.description);
+
+  // Event albums are private to whoever has the code, so keep them out of Google
+  document.getElementById('page-noindex')?.remove();
+  if (route.view === ViewState.CAMERA && route.slug) {
+    const m = document.createElement('meta');
+    m.id = 'page-noindex';
+    m.name = 'robots';
+    m.content = 'noindex, nofollow';
+    document.head.appendChild(m);
+  }
 
   // Service pages get Service + FAQ + breadcrumb structured data, which can earn rich results
   document.getElementById('page-jsonld')?.remove();

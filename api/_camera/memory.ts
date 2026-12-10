@@ -1,0 +1,54 @@
+// Stand-in used only on this computer when Supabase keys are missing. Everything is lost on restart.
+import type { CameraEvent, CameraPhoto, FilmOrder, Store } from './types.js';
+
+const events = new Map<string, CameraEvent>();
+const photos = new Map<string, CameraPhoto>();
+const orders = new Map<string, FilmOrder>();
+const bought = (code: string, guest: string) =>
+  [...orders.values()].filter(o => o.event_code === code && o.guest_id === guest && o.status === 'paid').reduce((n, o) => n + o.photos, 0);
+export const localFiles = new Map<string, Uint8Array>();
+
+export const memoryStore: Store = {
+  ping: async () => {},
+  listEvents: async () => [...events.values()].reverse().map(e => ({
+    ...e, photo_count: [...photos.values()].filter(p => p.event_code === e.code && p.status === 'ready').length
+  })),
+  getEvent: async code => events.get(code) ?? null,
+  getEventByInvite: async v => [...events.values()].find(e => e.view_code === v) ?? null,
+  createEvent: async e => { events.set(e.code, e); },
+  updateEvent: async (code, patch) => { events.set(code, { ...events.get(code)!, ...patch }); },
+  deleteEvent: async code => {
+    events.delete(code);
+    for (const p of [...photos.values()]) if (p.event_code === code) {
+      photos.delete(p.id);
+      for (const f of ['.jpg', '_t.jpg']) localFiles.delete(`photos/${p.id}${f}`);
+    }
+  },
+  reserve: async p => {
+    const ev = events.get(p.code);
+    if (!ev) return 'missing';
+    const old = photos.get(p.id);
+    if (old) return old.guest_id !== p.guest || old.event_code !== p.code ? 'conflict' : old.status === 'ready' ? 'done' : 'ok';
+    if (!ev.is_open) return 'closed';
+    const mine = [...photos.values()].filter(x => x.event_code === p.code);
+    if (mine.length >= p.max) return 'full';
+    if (ev.shots_per_guest > 0 && mine.filter(x => x.guest_id === p.guest).length >= ev.shots_per_guest + bought(p.code, p.guest)) return 'limit';
+    photos.set(p.id, { id: p.id, event_code: p.code, guest_id: p.guest, guest_name: p.name, status: 'pending', created_at: new Date().toISOString() });
+    return 'ok';
+  },
+  markReady: async id => { photos.get(id)!.status = 'ready'; },
+  listPhotos: async (code, includePending) => [...photos.values()].filter(p => p.event_code === code && (includePending || p.status === 'ready')).reverse(),
+  getPhoto: async id => photos.get(id) ?? null,
+  deletePhotoRow: async id => { photos.delete(id); },
+  createOrder: async o => { orders.set(o.reference, o); },
+  getOrder: async ref => orders.get(ref) ?? null,
+  markPaid: async ref => { orders.get(ref)!.status = 'paid'; },
+  boughtPhotos: async (code, guest) => bought(code, guest),
+  sales: async code => {
+    const paid = [...orders.values()].filter(o => o.event_code === code && o.status === 'paid');
+    return { orders: paid.length, kes: paid.reduce((n, o) => n + o.amount_kes, 0) };
+  },
+  putFile: async (path, bytes) => { localFiles.set(path, bytes); },
+  deleteFiles: async paths => { paths.forEach(p => localFiles.delete(p)); },
+  signUrls: async paths => Object.fromEntries(paths.map(p => [p, `/api/camera-local/${p}`]))
+};

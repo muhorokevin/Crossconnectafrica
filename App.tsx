@@ -1,5 +1,5 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Home from './pages/Home';
@@ -19,6 +19,9 @@ import ParentalConsent from './pages/ParentalConsent';
 import { ViewState, GeneratedItinerary } from './types';
 import { Route, parsePath, pathFor, applyHead } from './lib/routes';
 import { findService } from './data/services';
+
+// Loaded only when someone opens the disposable camera
+const CameraPage = lazy(() => import('./pages/camera/CameraPage'));
 
 export interface BookingContextData {
   program?: Program;
@@ -134,10 +137,20 @@ const App: React.FC = () => {
         return <LiabilityWaiver />;
       case ViewState.PARENTAL_CONSENT:
         return <ParentalConsent />;
+      case ViewState.CAMERA:
+        return (
+          <Suspense fallback={<div className="min-h-screen bg-brand-ink" />}>
+            <CameraPage key={route.slug || 'home'} slug={route.slug} navigate={navigate} />
+          </Suspense>
+        );
       default:
         return <Home setView={setCurrentView} onNavigateToBooking={handleNavigateToBooking} openService={openService} />;
     }
   };
+
+  // Guests at an event get the camera full screen, without the site's menu and footer
+  const cameraGuest = currentView === ViewState.CAMERA && !!route.slug && route.slug !== 'host';
+  if (cameraGuest) return <div className="font-sans antialiased">{renderView()}</div>;
 
   return (
     <div className="font-sans antialiased text-gray-900 bg-brand-cream min-h-screen flex flex-col">

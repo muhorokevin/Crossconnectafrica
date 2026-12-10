@@ -50,10 +50,10 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, setView }) => {
   const overHero = currentView === ViewState.HOME && !scrolled && !open;
 
   return (
-    <header className="fixed top-0 inset-x-0 z-50 px-3 sm:px-5 pt-3 print:hidden">
+    <header className="fixed top-0 inset-x-0 z-50 px-3 sm:px-5 pt-3 print:hidden pointer-events-none">
       <nav
         aria-label="Main"
-        className={`mx-auto max-w-7xl flex items-center justify-between gap-3 rounded-full pl-2 pr-2 py-2 transition-all duration-500 ${
+        className={`pointer-events-auto mx-auto max-w-7xl flex items-center justify-between gap-3 rounded-full pl-2 pr-2 py-2 transition-all duration-500 ${
           overHero ? 'bg-transparent' : 'bg-brand-ink/90 backdrop-blur-xl shadow-lift ring-1 ring-white/10'
         }`}
       >
@@ -117,7 +117,7 @@ const Navbar: React.FC<NavbarProps> = ({ currentView, setView }) => {
       <div
         id="mobile-menu"
         className={`lg:hidden mx-auto max-w-7xl mt-2 rounded-[28px] bg-brand-ink/95 backdrop-blur-xl ring-1 ring-white/10 shadow-lift overflow-hidden transition-all duration-300 ${
-          open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none'
+          open ? 'opacity-100 translate-y-0 pointer-events-auto' : 'opacity-0 -translate-y-2 pointer-events-none invisible'
         }`}
       >
         <ul className="p-3">

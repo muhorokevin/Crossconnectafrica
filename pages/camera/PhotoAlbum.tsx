@@ -1,0 +1,142 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, Download, Loader2, Trash2, X } from 'lucide-react';
+import { CamPhoto } from '../../lib/camera/api';
+import { downloadAll, savePhoto } from '../../lib/camera/download';
+
+interface Props {
+  photos: CamPhoto[];
+  eventName: string;
+  canDelete: (p: CamPhoto) => boolean;
+  onDelete: (p: CamPhoto) => Promise<void>;
+}
+
+const PAGE = 40;
+
+// The grid of prints, the full-screen viewer and the download button. Used by guests and hosts.
+const PhotoAlbum: React.FC<Props> = ({ photos, eventName, canDelete, onDelete }) => {
+  const [visible, setVisible] = useState(PAGE);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [zipped, setZipped] = useState<number | null>(null);
+  const [error, setError] = useState('');
+
+  const saveAll = async () => {
+    setError(''); setZipped(0);
+    try { await downloadAll(photos, eventName, setZipped); }
+    catch (e: any) { setError(e.message || 'The download stopped. Please try again.'); }
+    setZipped(null);
+  };
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <p className="text-brand-green/75 tabular-nums">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</p>
+        <button onClick={saveAll} disabled={zipped !== null} className="h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green font-semibold flex items-center gap-2 hover:ring-brand-green/40 disabled:opacity-70">
+          {zipped === null ? <><Download size={17} /> Download all</> : <><Loader2 size={17} className="animate-spin" /> Saving {zipped} of {photos.length}</>}
+        </button>
+      </div>
+      {error && <p role="alert" className="mb-4 text-red-800">{error}</p>}
+
+      <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
+        {photos.slice(0, visible).map(p => (
+          <li key={p.id}>
+            <button onClick={() => setOpenId(p.id)} aria-label={`Open photo${p.name ? ' by ' + p.name : ''}`} className="block w-full text-left bg-[#fffdf8] p-1.5 sm:p-2.5 rounded-[3px] shadow-soft hover:shadow-lift hover:-translate-y-1 transition-all duration-300">
+              <span className="block aspect-[3/4] bg-brand-stone overflow-hidden">
+                <img src={p.thumb} alt="" loading="lazy" className="w-full h-full object-cover" />
+              </span>
+              <span className="block truncate px-0.5 pt-2 pb-0.5 text-sm text-brand-green/75 min-h-[1.9rem]">{p.name}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {visible < photos.length && (
+        <div className="text-center mt-8">
+          <button onClick={() => setVisible(v => v + PAGE)} className="h-12 px-7 rounded-full bg-brand-green text-white font-semibold">Show more</button>
+        </div>
+      )}
+      {openId && <Viewer photos={photos} id={openId} setId={setOpenId} canDelete={canDelete} onDelete={onDelete} />}
+    </>
+  );
+};
+
+type ViewerProps = { photos: CamPhoto[]; id: string; setId: (id: string | null) => void } & Pick<Props, 'canDelete' | 'onDelete'>;
+
+const Viewer: React.FC<ViewerProps> = ({ photos, id, setId, canDelete, onDelete }) => {
+  const i = photos.findIndex(p => p.id === id);
+  const p = photos[i];
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const touchX = useRef<number | null>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  const step = (n: number) => { const next = photos[i + n]; if (next) setId(next.id); };
+  const stepRef = useRef(step);
+  stepRef.current = step;
+
+  useEffect(() => { setConfirming(false); setError(''); }, [id]);
+  useEffect(() => { if (!p) setId(null); }, [p]); // someone removed it while it was open
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setId(null);
+      if (e.key === 'ArrowLeft') stepRef.current(-1);
+      if (e.key === 'ArrowRight') stepRef.current(1);
+    };
+    document.body.style.overflow = 'hidden';
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', onKey); before?.focus?.(); };
+  }, []);
+
+  if (!p) return null;
+  const run = async (fn: () => Promise<void>) => {
+    setBusy(true); setError('');
+    try { await fn(); } catch (e: any) { setError(e.message || 'That did not work. Please try again.'); }
+    setBusy(false);
+  };
+  const round = 'w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center disabled:opacity-25';
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Photo" className="fixed inset-0 z-[70] bg-brand-ink text-white flex flex-col animate-fade-in">
+      <div className="flex items-center justify-between p-3 sm:p-4">
+        <p className="pl-2 min-w-0 truncate">{p.name || 'Guest'} <span className="text-white/65 ml-2">{new Date(p.at).toLocaleTimeString('en-GB', { hour: 'numeric', minute: '2-digit', hour12: true })}</span></p>
+        <button ref={closeRef} onClick={() => setId(null)} aria-label="Close" className={round}><X size={22} /></button>
+      </div>
+      <div
+        className="flex-1 min-h-0 flex items-center justify-center px-3"
+        onTouchStart={e => { touchX.current = e.touches[0].clientX; }}
+        onTouchEnd={e => {
+          if (touchX.current === null) return;
+          const dx = e.changedTouches[0].clientX - touchX.current;
+          if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+          touchX.current = null;
+        }}
+      >
+        <img key={p.id} src={p.url} alt={`Photo by ${p.name || 'a guest'}`} className="max-w-full max-h-full object-contain rounded-md" style={{ background: `center/contain no-repeat url("${p.thumb}")` }} />
+      </div>
+      <div className="p-3 sm:p-4">
+        {error && <p role="alert" className="text-center text-brand-amber pb-3">{error}</p>}
+        <div className="flex items-center justify-center gap-2 flex-wrap">
+          {confirming ? (
+            <>
+              <span className="w-full text-center pb-1">Delete this photo for everyone?</span>
+              <button onClick={() => setConfirming(false)} className="h-12 px-6 rounded-full bg-white/10 font-semibold">Keep it</button>
+              <button disabled={busy} onClick={() => run(() => onDelete(p))} className="h-12 px-6 rounded-full bg-red-700 font-semibold">Delete</button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => step(-1)} disabled={i <= 0} aria-label="Previous photo" className={round}><ChevronLeft /></button>
+              <button disabled={busy} onClick={() => run(() => savePhoto(p))} className="h-12 px-6 rounded-full bg-brand-amber text-brand-ink font-semibold flex items-center gap-2">
+                {busy ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />} Save
+              </button>
+              {canDelete(p) && <button onClick={() => setConfirming(true)} aria-label="Delete photo" className={round}><Trash2 size={19} /></button>}
+              <button onClick={() => step(1)} disabled={i >= photos.length - 1} aria-label="Next photo" className={round}><ChevronRight /></button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default PhotoAlbum;

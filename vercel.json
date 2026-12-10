@@ -1,5 +1,6 @@
 {
   "rewrites": [
     { "source": "/((?!api/|assets/|images/|videos/|docs/|.*\\..*).*)", "destination": "/index.html" }
-  ]
+  ],
+  "crons": [{ "path": "/api/camera?action=ping", "schedule": "0 5 * * *" }]
 }

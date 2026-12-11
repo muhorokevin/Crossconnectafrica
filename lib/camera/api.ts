@@ -42,16 +42,20 @@ const request = async <T,>(action: string, opts: { body?: unknown; form?: FormDa
   const headers: Record<string, string> = { 'x-guest': guestId() };
   if (opts.host) headers.Authorization = `Bearer ${hostToken()}`;
   if (opts.body) headers['Content-Type'] = 'application/json';
+  // A stuck upload must not hold up the photos behind it; it is tried again with the same id
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), opts.form ? 120_000 : 30_000);
   let res: Response;
   try {
     res = await fetch(`/api/camera?action=${action}${opts.query || ''}`, {
       method: opts.body || opts.form ? 'POST' : 'GET',
       headers,
+      signal: stop.signal,
       body: opts.form ?? (opts.body ? JSON.stringify(opts.body) : undefined)
     });
   } catch {
     throw new ApiError(0, 'No internet connection. Check your signal and try again.');
-  }
+  } finally { clearTimeout(timer); }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw new ApiError(res.ok ? 500 : res.status, data?.error || 'Something went wrong. Please try again.', data?.reason);
   return data as T;

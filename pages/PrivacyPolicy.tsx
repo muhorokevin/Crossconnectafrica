@@ -7,7 +7,7 @@ const PrivacyPolicy: React.FC = () => (
   <LegalPage
     eyebrow="Documents"
     title="Privacy Policy"
-    updated="3 December 2026"
+    updated="11 December 2026"
     pdfHref="/docs/Cross_Connect_Africa_Privacy_Policy.pdf"
     intro="How Cross Connect Africa collects, uses and protects your personal information, in line with Article 31 of the Constitution of Kenya, 2010 and the Data Protection Act, 2019."
   >
@@ -23,7 +23,8 @@ const PrivacyPolicy: React.FC = () => (
         <><strong>Health:</strong> allergies, medical conditions and dietary needs. This is sensitive personal data under the Data Protection Act, and we collect it only for safety and emergency response.</>,
         <><strong>Emergency contacts:</strong> next of kin or parent and guardian details.</>,
         <><strong>Children:</strong> for participants under 18, we collect information only through a consent form signed by a parent or guardian.</>,
-        <><strong>Photos and videos:</strong> taken during our activities.</>
+        <><strong>Photos and videos:</strong> taken during our activities.</>,
+        <><strong>Shop orders:</strong> your name, phone number, delivery address and what you bought. Card and M-Pesa payments are handled by Paystack; we never see your card number or PIN.</>
       ]} />
     </Section>
 

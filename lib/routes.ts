@@ -16,7 +16,8 @@ const VIEW_PATHS: Partial<Record<ViewState, string>> = {
   [ViewState.TERMS_OF_SERVICE]: '/terms',
   [ViewState.LIABILITY_WAIVER]: '/liability-waiver',
   [ViewState.PARENTAL_CONSENT]: '/parental-consent',
-  [ViewState.CAMERA]: '/camera'
+  [ViewState.CAMERA]: '/camera',
+  [ViewState.ORDERS]: '/orders'
 };
 
 export interface Route { view: ViewState; slug?: string }
@@ -36,6 +37,7 @@ export const parsePath = (pathname: string): Route => {
 };
 
 const PAGE_META: Partial<Record<ViewState, { title: string; description: string }>> = {
+  [ViewState.ORDERS]: { title: 'Shop orders | Cross Connect Africa', description: 'For Cross Connect Africa staff.' },
   [ViewState.HOME]: {
     title: 'Cross Connect Africa | Team Building, First Aid & Fire Safety Training Kenya',
     description: 'Nairobi company running team building, first aid and CPR training, fire safety training and drills, event medics, MCs and safety equipment anywhere in Kenya. Instant quotes.'
@@ -100,7 +102,7 @@ export const applyHead = (route: Route) => {
 
   // Event albums are private to whoever has the code, so keep them out of Google
   document.getElementById('page-noindex')?.remove();
-  if (route.view === ViewState.CAMERA && route.slug) {
+  if ((route.view === ViewState.CAMERA && route.slug) || route.view === ViewState.ORDERS) {
     const m = document.createElement('meta');
     m.id = 'page-noindex';
     m.name = 'robots';

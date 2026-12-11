@@ -1,5 +1,5 @@
 // Supabase over plain HTTPS, so the site needs no extra packages. Server only: the key here can read everything.
-import type { CameraEvent, CameraPhoto, FilmOrder, ReserveResult, Store } from './types.js';
+import type { CameraEvent, CameraPhoto, FilmOrder, ReserveResult, ShopOrder, Store } from './types.js';
 
 const BUCKET = 'event-photos';
 const q = encodeURIComponent;
@@ -88,6 +88,14 @@ export const supabaseStore = (baseUrl: string, key: string): Store => {
         for (const r of rows) if (r.signedURL) out[r.path] = `${base}/storage/v1${r.signedURL}`;
       }
       return out;
+    },
+    hit: async (key, seconds) => await rest('rpc/rate_hit', { method: 'POST', body: JSON.stringify({ p_key: key, p_seconds: seconds }) }) as number,
+    createShopOrder: async (o: ShopOrder) => { await rest('shop_orders', { method: 'POST', body: JSON.stringify(o) }); },
+    getShopOrder: async ref => (await rest(`shop_orders?reference=eq.${q(ref)}&limit=1`))[0] ?? null,
+    listShopOrders: async () => rest('shop_orders?order=created_at.desc&limit=300'),
+    moveShopOrder: async (ref, from, to) => {
+      const patch = { status: to, ...(from === 'pending' ? { paid_at: new Date().toISOString() } : {}) };
+      await rest(`shop_orders?reference=eq.${q(ref)}&status=eq.${from}`, { method: 'PATCH', body: JSON.stringify(patch) });
     }
   };
 };

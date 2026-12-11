@@ -1,5 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /assets/aistudio/
 
 Sitemap: https://www.crossconnectafrica.co.ke/sitemap.xml

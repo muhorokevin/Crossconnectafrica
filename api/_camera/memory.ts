@@ -1,9 +1,11 @@
 // Stand-in used only on this computer when Supabase keys are missing. Everything is lost on restart.
-import type { CameraEvent, CameraPhoto, FilmOrder, Store } from './types.js';
+import type { CameraEvent, CameraPhoto, FilmOrder, ShopOrder, Store } from './types.js';
 
 const events = new Map<string, CameraEvent>();
 const photos = new Map<string, CameraPhoto>();
 const orders = new Map<string, FilmOrder>();
+const shopOrders = new Map<string, ShopOrder>();
+const hits = new Map<string, { n: number; until: number }>();
 const bought = (code: string, guest: string) =>
   [...orders.values()].filter(o => o.event_code === code && o.guest_id === guest && o.status === 'paid').reduce((n, o) => n + o.photos, 0);
 export const localFiles = new Map<string, Uint8Array>();
@@ -50,5 +52,19 @@ export const memoryStore: Store = {
   },
   putFile: async (path, bytes) => { localFiles.set(path, bytes); },
   deleteFiles: async paths => { paths.forEach(p => localFiles.delete(p)); },
-  signUrls: async paths => Object.fromEntries(paths.filter(p => localFiles.has(p)).map(p => [p, `/api/camera-local/${p}`]))
+  signUrls: async paths => Object.fromEntries(paths.filter(p => localFiles.has(p)).map(p => [p, `/api/camera-local/${p}`])),
+  hit: async (key, seconds) => {
+    const old = hits.get(key);
+    const h = old && old.until > Date.now() ? old : { n: 0, until: Date.now() + seconds * 1000 };
+    h.n++;
+    hits.set(key, h);
+    return h.n;
+  },
+  createShopOrder: async o => { shopOrders.set(o.reference, { ...o }); },
+  getShopOrder: async ref => shopOrders.get(ref) ?? null,
+  listShopOrders: async () => [...shopOrders.values()].reverse(),
+  moveShopOrder: async (ref, from, to) => {
+    const o = shopOrders.get(ref);
+    if (o?.status === from) { o.status = to; if (from === 'pending') o.paid_at = new Date().toISOString(); }
+  }
 };

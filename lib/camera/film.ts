@@ -141,6 +141,70 @@ export const develop = (src: CanvasImageSource, sw: number, sh: number, opts: De
   return c;
 };
 
+// The same shot without the film look: light and colour corrected, then sharpened. No grain, stamp or leaks.
+export const enhance = (src: CanvasImageSource, sw: number, sh: number, mirror = false, long = 2560): HTMLCanvasElement => {
+  const ratio = sw > sh ? 4 / 3 : 3 / 4;
+  let cw = sw, ch = sw / ratio;
+  if (ch > sh) { ch = sh; cw = sh * ratio; }
+  const scale = Math.min(1, long / Math.max(cw, ch));
+  const c = canvasOf(cw * scale, ch * scale);
+  const w = c.width, h = c.height;
+  const ctx = c.getContext('2d', { willReadFrequently: true })!;
+  ctx.imageSmoothingQuality = 'high';
+  if (mirror) { ctx.translate(w, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(src, (sw - cw) / 2, (sh - ch) / 2, cw, ch, 0, 0, w, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+
+  // Measure the photo: how dark, how bright, and any colour cast
+  const hist = new Uint32Array(256), sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < d.length; i += 28) {
+    hist[(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]) | 0]++;
+    sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2];
+    n++;
+  }
+  const level = (share: number) => { let t = 0; for (let v = 0; v < 256; v++) { t += hist[v]; if (t >= share * n) return v; } return 255; };
+  const black = Math.min(20, level(0.005)), white = Math.max(200, level(0.995));
+  const mid = Math.max(0.05, Math.min(0.95, (level(0.5) - black) / (white - black)));
+  const gamma = Math.max(0.78, Math.min(1.08, Math.log(0.45) / Math.log(mid))); // mostly brightens, never washes out
+  const grey = (sum[0] + sum[1] + sum[2]) / 3 || 1;
+  const lut = sum.map(s => {
+    const balance = Math.max(0.95, Math.min(1.05, 1 + (grey / (s || 1) - 1) * 0.25)); // only a nudge, to protect skin tones and party lights
+    return Uint8ClampedArray.from({ length: 256 }, (_, v) => {
+      const t = Math.pow(Math.max(0, Math.min(1, (v * balance - black) / (white - black))), gamma);
+      return 255 * (t + (t * t * (3 - 2 * t) - t) * 0.06);
+    });
+  });
+
+  // Sharpen by adding back the difference from a slightly blurred copy
+  const small = canvasOf(w / 2, h / 2);
+  small.getContext('2d')!.drawImage(c, 0, 0, small.width, small.height);
+  const blur = canvasOf(w, h);
+  const bx = blur.getContext('2d', { willReadFrequently: true })!;
+  bx.drawImage(small, 0, 0, w, h);
+  const b = bx.getImageData(0, 0, w, h).data;
+  for (let i = 0; i < d.length; i += 4) {
+    let edge = 0.3 * (d[i] - b[i]) + 0.59 * (d[i + 1] - b[i + 1]) + 0.11 * (d[i + 2] - b[i + 2]);
+    edge = Math.abs(edge) < 2.5 ? 0 : Math.max(-18, Math.min(18, edge * 0.7)); // ignore noise in dark areas
+    const r = lut[0][d[i]] + edge, g = lut[1][d[i + 1]] + edge, bl = lut[2][d[i + 2]] + edge;
+    const l = 0.3 * r + 0.59 * g + 0.11 * bl;
+    const dull = 1 - (Math.max(r, g, bl) - Math.min(r, g, bl)) / 255;
+    const k = 1 + 0.07 * dull; // lifts dull colours more than strong ones
+    d[i] = l + (r - l) * k; d[i + 1] = l + (g - l) * k; d[i + 2] = l + (bl - l) * k;
+  }
+  ctx.putImageData(img, 0, 0);
+  return c;
+};
+
+const HD_BYTES = 2_600_000; // leaves room for the film copy inside one upload
+export const exportHd = async (c: HTMLCanvasElement) => {
+  let blob = await toJpeg(c, 0.84);
+  for (const q of [0.72, 0.58]) if (blob.size > HD_BYTES) blob = await toJpeg(c, q);
+  return blob.size > HD_BYTES ? undefined : blob.arrayBuffer();
+};
+
 const toJpeg = (c: HTMLCanvasElement, quality: number) =>
   new Promise<Blob>((ok, fail) => c.toBlob(b => (b ? ok(b) : fail(new Error('Could not save the photo'))), 'image/jpeg', quality));
 

@@ -49,7 +49,7 @@ export const supabaseStore = (baseUrl: string, key: string): Store => {
     deleteEvent: async code => {
       // Files first: once the rows are gone nothing would know where the photos are
       const photos = await listPhotos(code, true);
-      await deleteFiles(photos.flatMap(p => [`photos/${p.id}.jpg`, `photos/${p.id}_t.jpg`]));
+      await deleteFiles(photos.flatMap(p => ['', '_t', '_hd'].map(x => `photos/${p.id}${x}.jpg`)));
       await rest(`camera_events?code=eq.${q(code)}`, { method: 'DELETE' });
     },
     reserve: async p => (await rest('rpc/camera_reserve', {

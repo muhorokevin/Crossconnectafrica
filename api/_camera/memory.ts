@@ -21,7 +21,7 @@ export const memoryStore: Store = {
     events.delete(code);
     for (const p of [...photos.values()]) if (p.event_code === code) {
       photos.delete(p.id);
-      for (const f of ['.jpg', '_t.jpg']) localFiles.delete(`photos/${p.id}${f}`);
+      for (const f of ['.jpg', '_t.jpg', '_hd.jpg']) localFiles.delete(`photos/${p.id}${f}`);
     }
   },
   reserve: async p => {
@@ -50,5 +50,5 @@ export const memoryStore: Store = {
   },
   putFile: async (path, bytes) => { localFiles.set(path, bytes); },
   deleteFiles: async paths => { paths.forEach(p => localFiles.delete(p)); },
-  signUrls: async paths => Object.fromEntries(paths.map(p => [p, `/api/camera-local/${p}`]))
+  signUrls: async paths => Object.fromEntries(paths.filter(p => localFiles.has(p)).map(p => [p, `/api/camera-local/${p}`]))
 };

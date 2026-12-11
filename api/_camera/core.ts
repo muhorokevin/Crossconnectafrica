@@ -8,8 +8,8 @@ const MAX_PHOTOS_PER_EVENT = 1500;
 const MAX_UPLOAD_BYTES = 4_000_000; // Vercel refuses anything over 4.5 MB
 const MIN_PASSWORD = 10;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const CODE = /^[a-z0-9]{8}$/;
-const INVITE = /^[a-z0-9]{10}$/; // longer, so an invite can never pass for an event code
+const CODE = /^[a-z0-9]{5,16}$/; // 8 random letters, or one the host made up
+const INVITE = /^[a-z0-9]{10}$/;
 const CODE_LETTERS = 'abcdefghjkmnpqrstuvwxyz23456789'; // no look-alikes (0/o, 1/i/l)
 
 class HttpError extends Error {
@@ -53,7 +53,7 @@ const locked = (e: CameraEvent) => e.reveal_mode === 'timed' && !!e.reveal_at &&
 const cleanText = (v: unknown, max: number) => String(v ?? '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max);
 const isJpeg = (b: Uint8Array) => b.length > 500 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
 // Never put the event code in here: these addresses are seen by people who only have an invite
-const filesOf = (id: string) => ({ full: `photos/${id}.jpg`, thumb: `photos/${id}_t.jpg` });
+const filesOf = (id: string) => ({ full: `photos/${id}.jpg`, thumb: `photos/${id}_t.jpg`, hd: `photos/${id}_hd.jpg` });
 
 const guestOf = (req: Request) => {
   const g = (req.headers.get('x-guest') || '').toLowerCase();
@@ -100,7 +100,7 @@ const buyFilm = async (req: Request, store: Store, b: any) => {
   await store.createOrder({ reference, event_code: ev.code, event_name: ev.name, guest_id: guest, photos: pack.photos, amount_kes: pack.kes, status: 'pending' });
   const url = await startPayment({ reference, kes: pack.kes, code: ev.code, guest, eventName: ev.name, photos: pack.photos })
     .catch(e => { console.error('[camera]', e?.message || e); throw new HttpError(502, 'We could not reach the payment page. You have not been charged. Please try again.'); });
-  return json({ url });
+  return json({ url, reference });
 };
 
 // Gives the guest their film once Paystack confirms the money. Safe to run any number of times.
@@ -116,10 +116,12 @@ const settle = async (store: Store, reference: string) => {
 // ---- Actions ----
 const album = async (req: Request, store: Store, code: string | null) => {
   // An invite shows the album only, and never reveals the event code that unlocks the camera
-  const viewOnly = INVITE.test(String(code || '').toLowerCase());
-  const invited = viewOnly ? await store.getEventByInvite(String(code).toLowerCase()) : null;
-  if (viewOnly && !invited) throw new HttpError(404, 'This invite link no longer works. Ask for a new one.');
-  const ev = invited ?? await loadEvent(store, code);
+  const typed = String(code || '').toLowerCase();
+  const joined = CODE.test(typed) ? await store.getEvent(typed) : null;
+  const invited = !joined && INVITE.test(typed) ? await store.getEventByInvite(typed) : null;
+  const viewOnly = !!invited;
+  const ev = joined ?? invited;
+  if (!ev) throw new HttpError(404, 'We could not find that event. Check the code or ask for a new link.');
   const host = req.headers.has('authorization') && isHost(req);
   const guest = viewOnly ? '' : guestOf(req);
   const [rows, extra, sales] = await Promise.all([
@@ -141,7 +143,7 @@ const album = async (req: Request, store: Store, code: string | null) => {
     used: guest ? rows.filter(p => p.guest_id === guest).length : 0,
     photos: hidden ? [] : rows.map(p => {
       const f = filesOf(p.id);
-      return { id: p.id, name: p.guest_name, at: p.created_at, mine: !!guest && p.guest_id === guest, url: urls[f.full], thumb: urls[f.thumb] };
+      return { id: p.id, name: p.guest_name, at: p.created_at, mine: !!guest && p.guest_id === guest, url: urls[f.full], thumb: urls[f.thumb], hd: urls[f.hd] };
     }).filter(p => p.url && p.thumb)
   });
 };
@@ -156,7 +158,8 @@ const upload = async (req: Request, store: Store) => {
   const read = async (k: string) => { const f = form.get(k); return f && typeof f !== 'string' ? new Uint8Array(await f.arrayBuffer()) : new Uint8Array(); };
   const full = await read('full');
   const thumb = await read('thumb');
-  if (!UUID.test(id) || !CODE.test(code) || !isJpeg(full) || !isJpeg(thumb) || full.length + thumb.length > MAX_UPLOAD_BYTES) throw new HttpError(400, 'That photo could not be read.');
+  const hd = await read('hd'); // the clear version; photos still work without it
+  if (!UUID.test(id) || !CODE.test(code) || !isJpeg(full) || !isJpeg(thumb) || (hd.length && !isJpeg(hd)) || full.length + thumb.length + hd.length > MAX_UPLOAD_BYTES) throw new HttpError(400, 'That photo could not be read.');
 
   const result = await store.reserve({ id, code, guest, name: cleanText(form.get('name'), 30), max: MAX_PHOTOS_PER_EVENT });
   if (result === 'done') return json({ ok: true });
@@ -168,7 +171,7 @@ const upload = async (req: Request, store: Store) => {
     throw new HttpError(result === 'missing' ? 404 : 403, messages[result], result);
   }
   const f = filesOf(id);
-  await Promise.all([store.putFile(f.full, full), store.putFile(f.thumb, thumb)]);
+  await Promise.all([store.putFile(f.full, full), store.putFile(f.thumb, thumb), hd.length ? store.putFile(f.hd, hd) : null]);
   await store.markReady(id);
   return json({ ok: true });
 };
@@ -228,7 +231,12 @@ const route = async (req: Request): Promise<Response> => {
 
   requireHost(req);
   if (action === 'create') {
-    const ev: CameraEvent = { code: randomCode(8), view_code: randomCode(10), ...eventFields(b), created_at: new Date().toISOString() };
+    const own = String(b.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (own) {
+      if (!CODE.test(own)) throw new HttpError(400, 'The event code needs 5 to 16 letters or numbers.');
+      if (await store.getEvent(own) || await store.getEventByInvite(own)) throw new HttpError(409, 'That code is already used by another event. Try a different one.');
+    }
+    const ev: CameraEvent = { code: own || randomCode(8), view_code: randomCode(10), ...eventFields(b), created_at: new Date().toISOString() };
     await store.createEvent(ev);
     return json({ event: ev });
   }

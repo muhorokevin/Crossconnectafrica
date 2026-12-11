@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Images, SwitchCamera, Zap, ZapOff } from 'lucide-react';
-import { develop, exportPrint, loadImage } from '../../lib/camera/film';
+import { develop, enhance, exportHd, exportPrint, loadImage } from '../../lib/camera/film';
 
-export interface Print { full: ArrayBuffer; thumb: ArrayBuffer }
+export interface Print { full: ArrayBuffer; thumb: ArrayBuffer; hd?: ArrayBuffer }
 
 interface Props {
   eventName: string;
@@ -61,7 +61,7 @@ const Viewfinder: React.FC<Props> = ({ eventName, left, open, waiting, onShot, o
       if (!navigator.mediaDevices?.getUserMedia) throw new Error('no camera');
       const s = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1440 } }
+        video: { facingMode: { ideal: facing }, width: { ideal: 2560 }, height: { ideal: 1920 } }
       });
       if (mine !== run.current) { s.getTracks().forEach(t => t.stop()); return; }
       stream.current = s;
@@ -93,7 +93,11 @@ const Viewfinder: React.FC<Props> = ({ eventName, left, open, waiting, onShot, o
   const finish = async (src: CanvasImageSource, w: number, h: number, mirror: boolean) => {
     await wait(30); // let the shutter animation paint first
     const print = develop(src, w, h, { mirror, flash, stamp: new Date() });
-    await onShot(await exportPrint(print));
+    const files = await exportPrint(print);
+    print.width = print.height = 0; // frees memory on small phones before the HD copy
+    let hd: ArrayBuffer | undefined;
+    try { hd = await exportHd(enhance(src, w, h, mirror)); } catch { /* the film photo is what matters */ }
+    await onShot({ ...files, hd });
     setWound(n => n + 1);
   };
 

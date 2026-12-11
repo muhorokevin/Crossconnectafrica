@@ -5,6 +5,7 @@ const events = new Map<string, CameraEvent>();
 const photos = new Map<string, CameraPhoto>();
 const orders = new Map<string, FilmOrder>();
 const shopOrders = new Map<string, ShopOrder>();
+const invoices = new Map<string, string>();
 const hits = new Map<string, { n: number; until: number }>();
 const bought = (code: string, guest: string) =>
   [...orders.values()].filter(o => o.event_code === code && o.guest_id === guest && o.status === 'paid').reduce((n, o) => n + o.photos, 0);
@@ -62,9 +63,17 @@ export const memoryStore: Store = {
   },
   createShopOrder: async o => { shopOrders.set(o.reference, { ...o }); },
   getShopOrder: async ref => shopOrders.get(ref) ?? null,
+  findShopOrders: async start => [...shopOrders.values()].filter(o => o.reference.startsWith(start)),
+  saveInvoice: async (ref, no, pdf) => {
+    const o = shopOrders.get(ref);
+    if (!o) return;
+    o.etims_no = no;
+    if (pdf) { invoices.set(ref, pdf); o.etims_pdf = true; }
+  },
+  getInvoice: async ref => invoices.get(ref) ?? null,
   listShopOrders: async () => [...shopOrders.values()].reverse(),
   moveShopOrder: async (ref, from, to) => {
     const o = shopOrders.get(ref);
-    if (o?.status === from) { o.status = to; if (from === 'pending') o.paid_at = new Date().toISOString(); }
+    if (o?.status === from) { o.status = to; if (to === 'paid' && !o.paid_at) o.paid_at = new Date().toISOString(); }
   }
 };

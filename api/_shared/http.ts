@@ -22,11 +22,14 @@ export const sameText = (a: string, b: string) => {
 };
 export const sign = (text: string) =>
   createHmac('sha256', `${hostPassword()}:${process.env.SUPABASE_SECRET_KEY || 'local'}`).update(text).digest('hex');
-export const newToken = () => { const exp = String(Date.now() + 7 * 864e5); return `${exp}.${sign(exp)}`; };
+// Raise TOKEN_ROUND to sign every device out at once
+const TOKEN_ROUND = 'host-2:';
+const SIGNED_IN_FOR = 12 * 36e5;
+export const newToken = () => { const exp = String(Date.now() + SIGNED_IN_FOR); return `${exp}.${sign(TOKEN_ROUND + exp)}`; };
 export const isHost = (req: Request) => {
   const token = (req.headers.get('authorization') || '').replace(/^Bearer /, '');
   const [exp, sig] = token.split('.');
-  return !!exp && !!sig && Number(exp) > Date.now() && sameText(sig, sign(exp));
+  return !!exp && !!sig && Number(exp) > Date.now() && sameText(sig, sign(TOKEN_ROUND + exp));
 };
 export const requireHost = (req: Request) => { if (!isHost(req)) throw new HttpError(401, 'Please sign in again.'); };
 

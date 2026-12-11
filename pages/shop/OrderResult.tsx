@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, Clock, Loader2, MessageCircle, XCircle } from 'lucide-react';
-import { Receipt, ShopError, confirmOrder, orderNumber } from './api';
+import { Receipt, ShopError, confirmOrder, myOrders, orderNumber } from './api';
 
 // Shown when a shopper comes back from Paystack's payment page
 const OrderResult: React.FC<{ reference: string; onPaid: () => void; onClose: () => void }> = ({ reference, onPaid, onClose }) => {
@@ -42,7 +42,7 @@ const OrderResult: React.FC<{ reference: string; onPaid: () => void; onClose: ()
         <p className="mt-3 text-lg text-brand-green/80" aria-live="polite">
           {paid ? `Thank you. Your order number is ${no}. We will call you to arrange it.`
             : error ? error
-            : failed ? 'No order was placed. Your bag is still here, so you can try again.'
+            : failed ? 'No order was placed. Your cart is still here, so you can try again.'
             : slow ? `We have not seen the payment yet. If you paid, message us with order number ${no} and do not pay again.`
             : 'Please keep this page open.'}
         </p>
@@ -53,8 +53,9 @@ const OrderResult: React.FC<{ reference: string; onPaid: () => void; onClose: ()
           </ul>
         )}
         <div className="mt-7 grid gap-2">
+          {paid && myOrders().some(m => m.number === no) && <button onClick={() => window.location.assign(`/order?no=${no}`)} className="h-12 rounded-full bg-brand-amber text-brand-ink font-semibold">See your receipt</button>}
           {(paid || slow) && <a href={`https://wa.me/254710974670?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer" className="h-12 rounded-full border border-brand-green/30 font-semibold inline-flex items-center justify-center gap-2"><MessageCircle size={18} /> Message us on WhatsApp</a>}
-          {(paid || failed || slow) && <button onClick={onClose} className="h-12 rounded-full bg-brand-green text-white font-semibold">{failed && !error ? 'Back to your bag' : 'Back to the shop'}</button>}
+          {(paid || failed || slow) && <button onClick={onClose} className="h-12 rounded-full bg-brand-green text-white font-semibold">{failed && !error ? 'Back to your cart' : 'Keep shopping'}</button>}
         </div>
       </div>
     </div>

@@ -110,7 +110,6 @@ const CameraHome: React.FC<{ open: (slug?: string) => void }> = ({ open }) => {
             <MessageCircle size={20} className="text-brand-amber" /> Ask us on WhatsApp
           </a>
         </div>
-        <p className="mt-8 text-brand-green/75"><a href="/camera/host" className="underline underline-offset-4 hover:text-brand-green">Host sign-in</a></p>
       </section>
     </div>
   );

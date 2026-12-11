@@ -14,12 +14,13 @@ const RECEIPTS = process.env.CAMERA_RECEIPT_EMAIL || 'crossconnectmissions@proto
 
 const key = () => {
   const k = process.env.PAYSTACK_SECRET_KEY || '';
-  // Test keys accept pretend cards, so never let one run the live site
-  if (process.env.VERCEL_ENV === 'production' && !k.startsWith('sk_live_')) return '';
-  return k;
+  return process.env.VERCEL_ENV !== 'production' || /^sk_(live|test)_/.test(k) ? k : '';
 };
+// Test keys accept pretend cards, so on the live site they only work at this one event
+const TEST_EVENT = 'ccatest2026';
+const testing = () => process.env.VERCEL_ENV === 'production' && key().startsWith('sk_test_');
 const pretend = () => !key() && process.env.CAMERA_LOCAL === '1' && !process.env.VERCEL; // trying it on this computer
-export const paymentsReady = () => !!key() || pretend();
+export const paymentsReady = (code: string) => pretend() || (!!key() && (!testing() || code === TEST_EVENT));
 
 const call = async (path: string, body?: unknown) => {
   const res = await fetch('https://api.paystack.co' + path, {

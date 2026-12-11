@@ -87,7 +87,7 @@ const eventFields = (b: any, current?: CameraEvent) => {
 };
 
 // ---- Extra film ----
-const filmOnSale = (e: CameraEvent) => e.sell_film && e.is_open && e.shots_per_guest > 0 && paymentsReady();
+const filmOnSale = (e: CameraEvent) => e.sell_film && e.is_open && e.shots_per_guest > 0 && paymentsReady(e.code);
 
 const buyFilm = async (req: Request, store: Store, b: any) => {
   const guest = guestOf(req);

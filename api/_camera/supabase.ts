@@ -92,9 +92,15 @@ export const supabaseStore = (baseUrl: string, key: string): Store => {
     hit: async (key, seconds) => await rest('rpc/rate_hit', { method: 'POST', body: JSON.stringify({ p_key: key, p_seconds: seconds }) }) as number,
     createShopOrder: async (o: ShopOrder) => { await rest('shop_orders', { method: 'POST', body: JSON.stringify(o) }); },
     getShopOrder: async ref => (await rest(`shop_orders?reference=eq.${q(ref)}&limit=1`))[0] ?? null,
+    findShopOrders: async start => rest(`shop_orders?reference=like.${q(start)}*&limit=20`),
+    saveInvoice: async (ref, no, pdf) => {
+      if (pdf) await rest('shop_invoices?on_conflict=reference', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates' }, body: JSON.stringify({ reference: ref, pdf }) });
+      await rest(`shop_orders?reference=eq.${q(ref)}`, { method: 'PATCH', body: JSON.stringify({ etims_no: no, ...(pdf ? { etims_pdf: true } : {}) }) });
+    },
+    getInvoice: async ref => (await rest(`shop_invoices?reference=eq.${q(ref)}&select=pdf&limit=1`))[0]?.pdf ?? null,
     listShopOrders: async () => rest('shop_orders?order=created_at.desc&limit=300'),
     moveShopOrder: async (ref, from, to) => {
-      const patch = { status: to, ...(from === 'pending' ? { paid_at: new Date().toISOString() } : {}) };
+      const patch = { status: to, ...(to === 'paid' && from !== 'done' ? { paid_at: new Date().toISOString() } : {}) };
       await rest(`shop_orders?reference=eq.${q(ref)}&status=eq.${from}`, { method: 'PATCH', body: JSON.stringify(patch) });
     }
   };

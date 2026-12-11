@@ -194,7 +194,7 @@ const route = async (req: Request): Promise<Response> => {
   if (action === 'login') {
     const store = await getStore();
     const tooMany = 'Too many tries. Please wait 15 minutes.';
-    await limit(req, store, 'login', 10, 900, tooMany);
+    await limit(req, store, 'login', 6, 900, tooMany);
     await limit(req, store, 'login-all', 300, 3600, tooMany, true); // a swarm of different addresses
     if (!sameText(String(b.password || ''), hostPassword())) {
       await new Promise(r => setTimeout(r, 1000)); // slows down guessing

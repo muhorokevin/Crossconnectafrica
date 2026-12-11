@@ -17,6 +17,24 @@ create table if not exists public.shop_orders (
 );
 create index if not exists shop_orders_newest on public.shop_orders (created_at desc);
 
+-- Added later: pay-later orders, cancelling, and eTIMS invoices
+alter table public.shop_orders
+  add column if not exists pay       text not null default 'online' check (pay in ('online', 'later')),
+  add column if not exists company   text not null default '',
+  add column if not exists kra_pin   text not null default '',
+  add column if not exists etims_no  text not null default '',
+  add column if not exists etims_pdf boolean not null default false;
+alter table public.shop_orders drop constraint if exists shop_orders_status_check;
+alter table public.shop_orders add constraint shop_orders_status_check check (status in ('pending', 'paid', 'done', 'cancelled'));
+
+create table if not exists public.shop_invoices (
+  reference text primary key references public.shop_orders (reference) on delete cascade,
+  pdf       text not null  -- base64
+);
+alter table public.shop_invoices enable row level security;
+revoke all on public.shop_invoices from anon, authenticated;
+grant all on public.shop_invoices to service_role;
+
 create table if not exists public.rate_limits (
   key       text primary key,
   hits      int not null,

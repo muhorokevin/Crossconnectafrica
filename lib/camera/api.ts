@@ -35,8 +35,14 @@ export const guestId = () => {
 };
 
 const HOST_KEY = 'cca-cam-host';
-export const hostToken = () => store.get(HOST_KEY);
-export const setHostToken = (t: string) => (t ? store.set(HOST_KEY, t) : store.remove(HOST_KEY));
+// Kept only until the browser tab is closed, so nobody finds the next visitor already signed in
+store.remove(HOST_KEY); // sign-ins saved for a week by an earlier version
+let heldToken = '';
+export const hostToken = () => { try { return sessionStorage.getItem(HOST_KEY) || heldToken; } catch { return heldToken; } };
+export const setHostToken = (t: string) => {
+  heldToken = t;
+  try { if (t) sessionStorage.setItem(HOST_KEY, t); else sessionStorage.removeItem(HOST_KEY); } catch { /* kept in memory */ }
+};
 
 const request = async <T,>(action: string, opts: { body?: unknown; form?: FormData; query?: string; host?: boolean } = {}): Promise<T> => {
   const headers: Record<string, string> = { 'x-guest': guestId() };

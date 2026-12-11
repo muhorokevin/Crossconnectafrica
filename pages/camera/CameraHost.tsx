@@ -37,7 +37,11 @@ const CameraHost: React.FC = () => {
   return (
     <div className="bg-brand-cream min-h-screen pt-28 md:pt-36 pb-16">
       <div className="max-w-6xl mx-auto px-5 sm:px-8">
-        {!signedIn ? <SignIn onDone={() => setSignedIn(true)} /> : view === 'new' ? (
+        {!signedIn ? <SignIn onDone={() => setSignedIn(true)} /> : !events ? (
+          error
+            ? <p role="alert" className="text-red-800 text-lg">{error} <button onClick={load} className="underline font-semibold">Try again</button></p>
+            : <Loader2 className="animate-spin text-brand-gold" aria-label="Checking your sign-in" />
+        ) : view === 'new' ? (
           <EventForm onCancel={() => setView('list')} onAuthFail={fail} onSaved={setView} />
         ) : view !== 'list' ? (
           <EventDetail key={view.code} event={view} onBack={() => setView('list')} onAuthFail={fail} />
@@ -88,7 +92,7 @@ const SignIn: React.FC<{ onDone: () => void }> = ({ onDone }) => {
       <h1 className="font-display font-bold text-brand-green text-4xl sm:text-5xl leading-[1.05]">Host sign-in</h1>
       <p className="text-brand-green/75 text-lg mt-3 mb-8">For the Cross Connect Africa team. Guests only need the QR code.</p>
       <label htmlFor="host-pw" className="block font-semibold text-brand-green mb-2">Password</label>
-      <input id="host-pw" type="password" autoComplete="current-password" required value={password} onChange={e => setPassword(e.target.value)} className={field} />
+      <input id="host-pw" type="password" autoComplete="new-password" required value={password} onChange={e => setPassword(e.target.value)} className={field} />
       {error && <p role="alert" className="text-red-800 mt-3">{error}</p>}
       <button disabled={busy} className={`${primary} w-full mt-5`}>{busy ? <Loader2 className="animate-spin" /> : 'Sign in'}</button>
     </form>

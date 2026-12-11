@@ -41,8 +41,13 @@ export interface ShopOrder {
   delivery: 'pickup' | 'nairobi' | 'kenya';
   address: string;
   note: string;
+  pay: 'online' | 'later';
+  company: string; // for the eTIMS invoice, if they want one
+  kra_pin: string;
+  etims_no: string;
+  etims_pdf: boolean; // is there a file in shop_invoices?
   is_test: boolean;
-  status: 'pending' | 'paid' | 'done';
+  status: 'pending' | 'paid' | 'done' | 'cancelled';
   created_at: string;
   paid_at: string | null;
 }
@@ -74,5 +79,8 @@ export interface Store {
   createShopOrder(o: ShopOrder): Promise<void>;
   getShopOrder(reference: string): Promise<ShopOrder | null>;
   listShopOrders(): Promise<ShopOrder[]>;
+  findShopOrders(start: string): Promise<ShopOrder[]>;
+  saveInvoice(reference: string, no: string, pdf: string): Promise<void>; // pdf is base64, or empty to leave it alone
+  getInvoice(reference: string): Promise<string | null>;
   moveShopOrder(reference: string, from: ShopOrder['status'], to: ShopOrder['status']): Promise<void>;
 }

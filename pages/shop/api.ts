@@ -3,11 +3,14 @@ import { hostToken, store } from '../../lib/camera/api';
 
 export type Payments = 'live' | 'test' | 'off';
 export type Delivery = 'pickup' | 'nairobi' | 'kenya';
-export interface OrderForm { name: string; phone: string; email: string; delivery: Delivery; address: string; note: string }
+export interface OrderForm { name: string; phone: string; email: string; delivery: Delivery; address: string; note: string; company: string; kra_pin: string }
+export type Status = 'pending' | 'paid' | 'done' | 'cancelled';
 export interface ShopOrder extends OrderForm {
   reference: string; items: { id: string; name: string; qty: number; kes: number }[]; amount_kes: number;
-  is_test: boolean; status: 'pending' | 'paid' | 'done'; created_at: string; paid_at: string | null;
+  is_test: boolean; status: Status; created_at: string; paid_at: string | null;
+  pay: 'online' | 'later'; etims_no: string; etims_pdf: boolean;
 }
+export type MyOrder = Pick<ShopOrder, 'name' | 'company' | 'kra_pin' | 'etims_no' | 'etims_pdf' | 'items' | 'amount_kes' | 'delivery' | 'pay' | 'status' | 'is_test' | 'created_at' | 'paid_at'> & { number: string };
 export interface Receipt { state: 'paid' | 'waiting' | 'failed'; total: number; test: boolean; items: { name: string; qty: number }[] }
 
 export class ShopError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -32,10 +35,24 @@ const request = async <T,>(action: string, body?: unknown, host = false): Promis
 };
 
 export const getPayments = () => request<{ payments: Payments }>('status').then(r => r.payments);
-export const checkout = (o: OrderForm & { items: { id: string; qty: number }[]; total: number; test: boolean }) => request<{ url: string; reference: string }>('checkout', o);
+export const checkout = (o: OrderForm & { items: { id: string; qty: number }[]; total: number; test: boolean; pay: 'online' | 'later' }) => request<{ url: string; reference: string }>('checkout', o);
 export const confirmOrder = (reference: string) => request<Receipt>('confirm', { reference });
-export const listOrders = () => request<{ orders: ShopOrder[] }>('orders', undefined, true).then(r => r.orders);
-export const markOrder = (reference: string, done: boolean) => request(done ? 'done' : 'undo', { reference }, true);
+export const listOrders = () => request<{ orders: ShopOrder[]; alerts: string }>('orders', undefined, true);
+export type Move = 'paid' | 'unpaid' | 'done' | 'undo' | 'cancel' | 'restore';
+export const moveOrder = (reference: string, move: Move) => request(move, { reference }, true);
+export const saveInvoice = (reference: string, etims_no: string, pdf: string) => request('invoice', { reference, etims_no, pdf }, true);
+export const findOrder = (number: string, phone: string) => request<MyOrder>('order', { number, phone });
+export const getInvoice = (number: string, phone: string) => request<{ pdf: string | null }>('order-invoice', { number, phone }).then(r => r.pdf);
+
+// Orders made on this phone, so the receipt opens without typing anything
+const MINE = 'cca-shop-orders';
+export const myOrders = (): { number: string; phone: string }[] => {
+  try { const m = JSON.parse(store.get(MINE) || '[]'); return Array.isArray(m) ? m.filter(x => typeof x?.number === 'string' && typeof x?.phone === 'string') : []; } catch { return []; }
+};
+export const rememberOrder = (number: string, phone: string) => store.set(MINE, JSON.stringify([{ number, phone }, ...myOrders().filter(m => m.number !== number)].slice(0, 10)));
+
+export const kes = (n: number) => `KES ${n.toLocaleString('en-KE')}`;
+export const whatsapp = (text: string, to = '254710974670') => `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
 
 const BAG = 'cca-shop-bag';
 export const readBag = (): { id: string; qty: number }[] => {

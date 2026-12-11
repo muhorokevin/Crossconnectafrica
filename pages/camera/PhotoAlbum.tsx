@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Download, Loader2, Trash2, X } from 'lucide-react';
 import { CamPhoto } from '../../lib/camera/api';
-import { downloadAll, savePhoto } from '../../lib/camera/download';
+import { Look, downloadAll, savePhoto } from '../../lib/camera/download';
 
 interface Props {
   photos: CamPhoto[];
@@ -19,9 +19,13 @@ const PhotoAlbum: React.FC<Props> = ({ photos, eventName, canDelete, onDelete })
   const [zipped, setZipped] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  const saveAll = async () => {
-    setError(''); setZipped(0);
-    try { await downloadAll(photos, eventName, setZipped); }
+  const [asking, setAsking] = useState(false);
+  const [look, setLook] = useState<Look>('film'); // kept while swiping between photos
+  const anyHd = photos.some(p => p.hd);
+
+  const saveAll = async (as: Look) => {
+    setAsking(false); setError(''); setZipped(0);
+    try { await downloadAll(photos, eventName, as, setZipped); }
     catch (e: any) { setError(e.message || 'The download stopped. Please try again.'); }
     setZipped(null);
   };
@@ -30,10 +34,19 @@ const PhotoAlbum: React.FC<Props> = ({ photos, eventName, canDelete, onDelete })
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <p className="text-brand-green/75 tabular-nums">{photos.length} {photos.length === 1 ? 'photo' : 'photos'}</p>
-        <button onClick={saveAll} disabled={zipped !== null} className="h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green font-semibold flex items-center gap-2 hover:ring-brand-green/40 disabled:opacity-70">
+        <button onClick={() => (anyHd ? setAsking(a => !a) : saveAll('film'))} aria-expanded={anyHd ? asking : undefined} disabled={zipped !== null} className="h-11 px-5 rounded-full bg-white ring-1 ring-brand-green/15 text-brand-green font-semibold flex items-center gap-2 hover:ring-brand-green/40 disabled:opacity-70">
           {zipped === null ? <><Download size={17} /> Download all</> : <><Loader2 size={17} className="animate-spin" /> Saving {zipped} of {photos.length}</>}
         </button>
       </div>
+      {asking && (
+        <div className="mb-6 rounded-3xl bg-white ring-1 ring-brand-green/15 p-4 sm:p-5">
+          <p className="font-semibold text-brand-green mb-3">Which look would you like?</p>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <button onClick={() => saveAll('film')} className="min-h-[3.75rem] px-5 rounded-2xl bg-brand-amber text-brand-ink text-left"><span className="block font-semibold">Film</span><span className="block text-sm">The disposable-camera look</span></button>
+            <button onClick={() => saveAll('hd')} className="min-h-[3.75rem] px-5 rounded-2xl bg-brand-ink text-white text-left"><span className="block font-semibold">HD</span><span className="block text-sm text-white/80">Clear and enhanced. Larger download</span></button>
+          </div>
+        </div>
+      )}
       {error && <p role="alert" className="mb-4 text-red-800">{error}</p>}
 
       <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5">
@@ -53,14 +66,14 @@ const PhotoAlbum: React.FC<Props> = ({ photos, eventName, canDelete, onDelete })
           <button onClick={() => setVisible(v => v + PAGE)} className="h-12 px-7 rounded-full bg-brand-green text-white font-semibold">Show more</button>
         </div>
       )}
-      {openId && <Viewer photos={photos} id={openId} setId={setOpenId} canDelete={canDelete} onDelete={onDelete} />}
+      {openId && <Viewer look={look} setLook={setLook} photos={photos} id={openId} setId={setOpenId} canDelete={canDelete} onDelete={onDelete} />}
     </>
   );
 };
 
-type ViewerProps = { photos: CamPhoto[]; id: string; setId: (id: string | null) => void } & Pick<Props, 'canDelete' | 'onDelete'>;
+type ViewerProps = { look: Look; setLook: (l: Look) => void; photos: CamPhoto[]; id: string; setId: (id: string | null) => void } & Pick<Props, 'canDelete' | 'onDelete'>;
 
-const Viewer: React.FC<ViewerProps> = ({ photos, id, setId, canDelete, onDelete }) => {
+const Viewer: React.FC<ViewerProps> = ({ look, setLook, photos, id, setId, canDelete, onDelete }) => {
   const i = photos.findIndex(p => p.id === id);
   const p = photos[i];
   const [confirming, setConfirming] = useState(false);
@@ -94,6 +107,7 @@ const Viewer: React.FC<ViewerProps> = ({ photos, id, setId, canDelete, onDelete 
     try { await fn(); } catch (e: any) { setError(e.message || 'That did not work. Please try again.'); }
     setBusy(false);
   };
+  const shown: Look = look === 'hd' && p.hd ? 'hd' : 'film';
   const round = 'w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center disabled:opacity-25';
 
   return (
@@ -112,10 +126,17 @@ const Viewer: React.FC<ViewerProps> = ({ photos, id, setId, canDelete, onDelete 
           touchX.current = null;
         }}
       >
-        <img key={p.id} src={p.url} alt={`Photo by ${p.name || 'a guest'}`} className="max-w-full max-h-full object-contain rounded-md" style={{ background: `center/contain no-repeat url("${p.thumb}")` }} />
+        <img key={p.id + shown} src={shown === 'hd' ? p.hd : p.url} alt={`Photo by ${p.name || 'a guest'}`} className="max-w-full max-h-full object-contain rounded-md" style={{ background: `center/contain no-repeat url("${p.thumb}")` }} />
       </div>
       <div className="p-3 sm:p-4">
         {error && <p role="alert" className="text-center text-brand-amber pb-3">{error}</p>}
+        {p.hd && !confirming && (
+          <div role="group" aria-label="Photo look" className="mx-auto mb-3 w-fit flex rounded-full bg-white/10 p-1">
+            {(['film', 'hd'] as const).map(l => (
+              <button key={l} aria-pressed={shown === l} onClick={() => setLook(l)} className={`h-11 px-6 rounded-full font-semibold ${shown === l ? 'bg-white text-brand-ink' : 'text-white'}`}>{l === 'film' ? 'Film' : 'HD'}</button>
+            ))}
+          </div>
+        )}
         <div className="flex items-center justify-center gap-2 flex-wrap">
           {confirming ? (
             <>
@@ -126,8 +147,8 @@ const Viewer: React.FC<ViewerProps> = ({ photos, id, setId, canDelete, onDelete 
           ) : (
             <>
               <button onClick={() => step(-1)} disabled={i <= 0} aria-label="Previous photo" className={round}><ChevronLeft /></button>
-              <button disabled={busy} onClick={() => run(() => savePhoto(p))} className="h-12 px-6 rounded-full bg-brand-amber text-brand-ink font-semibold flex items-center gap-2">
-                {busy ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />} Save
+              <button disabled={busy} onClick={() => run(() => savePhoto(p, shown))} className="h-12 px-6 rounded-full bg-brand-amber text-brand-ink font-semibold flex items-center gap-2">
+                {busy ? <Loader2 size={18} className="animate-spin" /> : <Download size={18} />} Save {p.hd ? (shown === 'hd' ? 'HD' : 'film') : ''}
               </button>
               {canDelete(p) && <button onClick={() => setConfirming(true)} aria-label="Delete photo" className={round}><Trash2 size={19} /></button>}
               <button onClick={() => step(1)} disabled={i >= photos.length - 1} aria-label="Next photo" className={round}><ChevronRight /></button>

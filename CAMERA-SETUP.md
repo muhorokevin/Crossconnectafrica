@@ -38,7 +38,7 @@ Then push the code to GitHub. If it was already pushed, press **Redeploy** in Ve
 
 ## After each event
 
-Free Supabase storage holds about 3,000 photos. Press **Download all**, put the zip in MEGA, then delete the event.
+Free Supabase storage (1 GB) holds roughly 900 photos, because each one is kept as Film and HD. Clear old events before a big one. Press **Download all**, put the zip in MEGA, then delete the event.
 
 ## Changing prices
 

@@ -3,7 +3,7 @@ export interface CamEvent {
   code: string; name: string; event_date: string; shots_per_guest: number;
   reveal_mode: 'live' | 'timed'; reveal_at: string | null; is_open: boolean; sell_film: boolean; view_code: string; photo_count?: number;
 }
-export interface CamPhoto { id: string; name: string; at: string; mine: boolean; url: string; thumb: string }
+export interface CamPhoto { id: string; name: string; at: string; mine: boolean; url: string; thumb: string; hd?: string }
 export interface FilmPack { id: string; photos: number; kes: number }
 export interface Album { viewOnly: boolean; extra: number; packs: FilmPack[]; sales?: { orders: number; kes: number }; event: CamEvent; locked: boolean; now: string; total: number; used: number; photos: CamPhoto[] }
 
@@ -42,16 +42,20 @@ const request = async <T,>(action: string, opts: { body?: unknown; form?: FormDa
   const headers: Record<string, string> = { 'x-guest': guestId() };
   if (opts.host) headers.Authorization = `Bearer ${hostToken()}`;
   if (opts.body) headers['Content-Type'] = 'application/json';
+  // A stuck upload must not hold up the photos behind it; it is tried again with the same id
+  const stop = new AbortController();
+  const timer = setTimeout(() => stop.abort(), opts.form ? 120_000 : 30_000);
   let res: Response;
   try {
     res = await fetch(`/api/camera?action=${action}${opts.query || ''}`, {
       method: opts.body || opts.form ? 'POST' : 'GET',
       headers,
+      signal: stop.signal,
       body: opts.form ?? (opts.body ? JSON.stringify(opts.body) : undefined)
     });
   } catch {
     throw new ApiError(0, 'No internet connection. Check your signal and try again.');
-  }
+  } finally { clearTimeout(timer); }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data) throw new ApiError(res.ok ? 500 : res.status, data?.error || 'Something went wrong. Please try again.', data?.reason);
   return data as T;
@@ -59,23 +63,33 @@ const request = async <T,>(action: string, opts: { body?: unknown; form?: FormDa
 
 export const getAlbum = (code: string, host = false) => request<Album>('album', { query: `&code=${encodeURIComponent(code)}`, host });
 export const deletePhoto = (id: string, host = false) => request('delete-photo', { body: { id }, host });
-export const buyFilm = (code: string, pack: string) => request<{ url: string }>('buy', { body: { code, pack } });
+export const buyFilm = (code: string, pack: string) => request<{ url: string; reference: string }>('buy', { body: { code, pack } });
 export const confirmPayment = (reference: string) => request<{ state: 'paid' | 'waiting' | 'failed'; photos: number }>('confirm', { body: { reference } });
+// Payments this phone has started but not seen finish, so a guest who closes the page still gets their film
+const PENDING = 'cca-cam-pending';
+type Pending = { reference: string; code: string; at: number };
+const readPending = (): Pending[] => {
+  try { return (JSON.parse(store.get(PENDING) || '[]') as Pending[]).filter(p => Date.now() - p.at < 24 * 36e5); } catch { return []; }
+};
+export const pendingPayments = (code: string, minutes: number) => readPending().filter(p => p.code === code && Date.now() - p.at < minutes * 60_000).map(p => p.reference);
+export const rememberPayment = (reference: string, code: string) => store.set(PENDING, JSON.stringify([...readPending(), { reference, code, at: Date.now() }]));
+export const forgetPayment = (reference: string) => store.set(PENDING, JSON.stringify(readPending().filter(p => p.reference !== reference)));
 export const login = (password: string) => request<{ token: string }>('login', { body: { password } });
 export const listEvents = () => request<{ events: CamEvent[] }>('events', { host: true });
 export const createEvent = (e: Partial<CamEvent>) => request<{ event: CamEvent }>('create', { body: e, host: true });
 export const updateEvent = (code: string, patch: Partial<CamEvent> & { new_invite?: boolean }) => request<{ event: CamEvent }>('update', { body: { ...patch, code }, host: true });
 export const deleteEvent = (code: string) => request('delete-event', { body: { code }, host: true });
-export const sendPhoto = (p: { id: string; code: string; name: string; full: ArrayBuffer; thumb: ArrayBuffer }) => {
+export const sendPhoto = (p: { id: string; code: string; name: string; full: ArrayBuffer; thumb: ArrayBuffer; hd?: ArrayBuffer }) => {
   const form = new FormData();
   form.set('id', p.id); form.set('code', p.code); form.set('name', p.name);
   form.set('full', new Blob([p.full], { type: 'image/jpeg' }), 'full.jpg');
   form.set('thumb', new Blob([p.thumb], { type: 'image/jpeg' }), 'thumb.jpg');
+  if (p.hd) form.set('hd', new Blob([p.hd], { type: 'image/jpeg' }), 'hd.jpg');
   return request('upload', { form });
 };
 
-export const cleanCode = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10);
-export const prettyCode = (c: string) => `${c.slice(0, 4)}-${c.slice(4)}`.toUpperCase();
+export const cleanCode = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+export const prettyCode = (c: string) => (/^(?=.*\d).{8}$/.test(c) ? `${c.slice(0, 4)}-${c.slice(4)}` : c).toUpperCase();
 export const eventUrl = (code: string) => {
   const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
   return `${local ? location.origin : 'https://www.crossconnectafrica.co.ke'}/camera/${code}`;

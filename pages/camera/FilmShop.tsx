@@ -1,14 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { FilmPack, buyFilm } from '../../lib/camera/api';
+import { FilmPack, buyFilm, rememberPayment } from '../../lib/camera/api';
 
 // Lets a guest who has run out buy more photos
 const FilmShop: React.FC<{ code: string; packs: FilmPack[]; dark?: boolean }> = ({ code, packs, dark }) => {
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
+  // Pressing Back from the payment page can bring this page back exactly as it was left
+  useEffect(() => {
+    const onShow = () => setBusy('');
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, []);
   const buy = async (pack: FilmPack) => {
     setBusy(pack.id); setError('');
-    try { window.location.assign((await buyFilm(code, pack.id)).url); }
+    try {
+      const { url, reference } = await buyFilm(code, pack.id);
+      rememberPayment(reference, code);
+      window.location.assign(url);
+    }
     catch (e: any) { setError(e.message); setBusy(''); }
   };
   return (

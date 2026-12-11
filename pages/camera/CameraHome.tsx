@@ -40,7 +40,7 @@ const CameraHome: React.FC<{ open: (slug?: string) => void }> = ({ open }) => {
   const go = (e: React.FormEvent) => {
     e.preventDefault();
     const c = cleanCode(code);
-    if (c.length !== 8) { setHint('The code has 8 letters and numbers. It is printed under the QR code.'); return; }
+    if (c.length < 5) { setHint('The code has at least 5 letters or numbers. It is printed under the QR code.'); return; }
     open(c);
   };
 
@@ -62,7 +62,7 @@ const CameraHome: React.FC<{ open: (slug?: string) => void }> = ({ open }) => {
                 <div className="flex gap-2 bg-white rounded-full p-1.5">
                   <input
                     id="cam-code" value={code} onChange={e => { setCode(e.target.value); setHint(''); }}
-                    autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" maxLength={10}
+                    autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="ABCD-2345" maxLength={20}
                     aria-describedby="cam-code-hint"
                     className="min-w-0 flex-1 h-12 pl-5 bg-transparent text-brand-ink text-lg font-semibold tracking-wider uppercase placeholder:text-brand-green/40 outline-none rounded-full"
                   />

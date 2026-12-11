@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Camera, Images, Loader2, RefreshCw, UserPlus } from 'lucide-react';
 import Logo from '../../components/Logo';
-import { Album, ApiError, CamPhoto, cleanCode, confirmPayment, dateAndTime, deletePhoto, getAlbum, longDate, newId, shareInvite, store } from '../../lib/camera/api';
+import { Album, ApiError, CamPhoto, cleanCode, confirmPayment, dateAndTime, deletePhoto, forgetPayment, getAlbum, longDate, newId, pendingPayments, shareInvite, store } from '../../lib/camera/api';
 import { addShot, sendWaiting, shotsFor } from '../../lib/camera/queue';
 import Viewfinder, { Print } from './Viewfinder';
 import PhotoAlbum from './PhotoAlbum';
@@ -22,7 +22,7 @@ const Brand = () => (
 // Keeps the first address we were given for each photo, so refreshing does not download pictures again
 const mergePhotos = (old: CamPhoto[], fresh: CamPhoto[]) => {
   const known = new Map(old.map(p => [p.id, p]));
-  return fresh.map(p => { const k = known.get(p.id); return k ? { ...p, url: k.url, thumb: k.thumb } : p; });
+  return fresh.map(p => { const k = known.get(p.id); return k ? { ...p, url: k.url, thumb: k.thumb, hd: k.hd ?? p.hd } : p; });
 };
 
 const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw, goHome }) => {
@@ -66,6 +66,7 @@ const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw
 
   // Back from paying: ask the server whether the money arrived, then load the film
   const [reference] = useState(() => new URLSearchParams(window.location.search).get('reference'));
+  const returning = useRef(!!reference);
   useEffect(() => {
     if (!reference) return;
     window.history.replaceState({}, '', window.location.pathname);
@@ -77,22 +78,47 @@ const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw
           const { state, photos } = await confirmPayment(reference);
           if (!live) return;
           if (state === 'paid') {
+            forgetPayment(reference);
+            returning.current = false;
             await refresh();
             setNotice(`Payment received. ${photos} more photos added.`);
             setScreen('camera');
             return;
           }
-          if (state === 'failed') { setNotice('The payment did not go through, so no film was added.'); return; }
+          if (state === 'failed') { returning.current = false; setNotice('The payment did not go through, so no film was added.'); return; }
         } catch (e) {
           if ((e as ApiError).status === 404) { setNotice((e as Error).message); return; }
         }
         setNotice('Waiting for your payment to arrive…');
         await new Promise(r => setTimeout(r, 3000));
       }
+      returning.current = false;
       if (live) setNotice('We have not seen the payment yet. If you paid, your film will appear here shortly.');
     })();
     return () => { live = false; };
   }, [refresh, reference]);
+
+  // Paid, but closed the page before coming back: check any payment this phone started
+  useEffect(() => {
+    let busy = false, live = true;
+    const check = async (recent = false) => {
+      if (busy || returning.current || document.visibilityState !== 'visible') return;
+      busy = true;
+      for (const ref of pendingPayments(code, recent ? 30 : 24 * 60)) {
+        try {
+          const { state, photos } = await confirmPayment(ref);
+          if (!live) return;
+          if (state === 'paid') { forgetPayment(ref); await refresh(); setNotice(`Payment received. ${photos} more photos added.`); }
+        } catch (e) { if ((e as ApiError).status === 404) forgetPayment(ref); }
+      }
+      busy = false;
+    };
+    const onShow = () => check();
+    check();
+    const t = setInterval(() => check(true), 20_000);
+    document.addEventListener('visibilitychange', onShow);
+    return () => { live = false; clearInterval(t); document.removeEventListener('visibilitychange', onShow); };
+  }, [code, refresh]);
 
   // Retry uploads quickly; check for new photos a little less often
   useEffect(() => {

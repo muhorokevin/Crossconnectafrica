@@ -18,9 +18,12 @@ const fetchBlob = async (url: string) => {
 };
 
 // On phones this opens the share sheet, where "Save image" puts it in the photo gallery
-export const savePhoto = async (p: CamPhoto) => {
-  const blob = await fetchBlob(p.url);
-  const file = new File([blob], `cca-${p.id.slice(0, 8)}.jpg`, { type: 'image/jpeg' });
+export type Look = 'film' | 'hd';
+const linkOf = (p: CamPhoto, look: Look) => (look === 'hd' && p.hd) || p.url;
+
+export const savePhoto = async (p: CamPhoto, look: Look) => {
+  const blob = await fetchBlob(linkOf(p, look));
+  const file = new File([blob], `cca-${p.id.slice(0, 8)}${look === 'hd' && p.hd ? '-hd' : ''}.jpg`, { type: 'image/jpeg' });
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e: any) { if (e?.name === 'AbortError') return; }
   }
@@ -31,7 +34,7 @@ const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8;
 const crc32 = (b: Uint8Array) => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
 
 // JPEGs are already compressed, so the zip simply stores them
-export const downloadAll = async (photos: CamPhoto[], name: string, progress: (done: number) => void) => {
+export const downloadAll = async (photos: CamPhoto[], name: string, look: Look, progress: (done: number) => void) => {
   const parts: BlobPart[] = [];
   const index: BlobPart[] = [];
   let offset = 0, indexSize = 0, done = 0;
@@ -58,7 +61,7 @@ export const downloadAll = async (photos: CamPhoto[], name: string, progress: (d
 
   for (let i = 0; i < list.length; i += 4) {
     const batch = await Promise.all(list.slice(i, i + 4).map(async p => {
-      const blob = await fetchBlob(p.url);
+      const blob = await fetchBlob(linkOf(p, look));
       const crc = crc32(new Uint8Array(await blob.arrayBuffer()));
       progress(++done);
       return { p, blob, crc };
@@ -71,5 +74,5 @@ export const downloadAll = async (photos: CamPhoto[], name: string, progress: (d
   const end = new DataView(new ArrayBuffer(22));
   end.setUint32(0, 0x06054b50, true); end.setUint16(8, list.length, true); end.setUint16(10, list.length, true);
   end.setUint32(12, indexSize, true); end.setUint32(16, offset, true);
-  saveBlob(new Blob([...parts, ...index, end.buffer as ArrayBuffer], { type: 'application/zip' }), `${name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'album'}.zip`);
+  saveBlob(new Blob([...parts, ...index, end.buffer as ArrayBuffer], { type: 'application/zip' }), `${name.replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'album'}${look === 'hd' ? ' HD' : ''}.zip`);
 };

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Check, Copy, Download, ExternalLink, Loader2, Plus, Printer } from 'lucide-react';
-import { Album, ApiError, CamEvent, createEvent, dateAndTime, deleteEvent, deletePhoto, eventUrl, getAlbum, hostToken, listEvents, login, longDate, prettyCode, setHostToken, shareInvite, updateEvent } from '../../lib/camera/api';
-import { drawPoster } from '../../lib/camera/poster';
+import { ArrowLeft, Check, Copy, Download, ExternalLink, Loader2, Plus, Printer, QrCode } from 'lucide-react';
+import { Album, ApiError, CamEvent, cleanCode, createEvent, dateAndTime, deleteEvent, deletePhoto, eventUrl, getAlbum, hostToken, listEvents, login, longDate, prettyCode, setHostToken, shareInvite, updateEvent } from '../../lib/camera/api';
+import { CardLook, HEADLINE, LOOKS, drawPoster, drawQrOnly } from '../../lib/camera/poster';
 import { saveBlob } from '../../lib/camera/download';
 import PhotoAlbum from './PhotoAlbum';
 
@@ -99,6 +99,7 @@ interface FormProps { event?: CamEvent; onCancel: () => void; onSaved: (e: CamEv
 
 const EventForm: React.FC<FormProps> = ({ event, onCancel, onSaved, onAuthFail }) => {
   const [name, setName] = useState(event?.name ?? '');
+  const [code, setCode] = useState('');
   const [date, setDate] = useState(event?.event_date ?? localDay(new Date()));
   const [shots, setShots] = useState(event?.shots_per_guest ?? 24);
   const [mode, setMode] = useState<'live' | 'timed'>(event?.reveal_mode ?? 'live');
@@ -119,7 +120,7 @@ const EventForm: React.FC<FormProps> = ({ event, onCancel, onSaved, onAuthFail }
     e.preventDefault();
     setBusy(true); setError('');
     const data = { name, event_date: date, shots_per_guest: shots, sell_film: sell, reveal_mode: mode, reveal_at: mode === 'timed' && when ? new Date(when).toISOString() : null };
-    try { onSaved((event ? await updateEvent(event.code, data) : await createEvent(data)).event); }
+    try { onSaved((event ? await updateEvent(event.code, data) : await createEvent({ ...data, code })).event); }
     catch (err) {
       if ((err as ApiError).status === 401) onAuthFail(err);
       else { setError((err as Error).message); setBusy(false); }
@@ -132,6 +133,13 @@ const EventForm: React.FC<FormProps> = ({ event, onCancel, onSaved, onAuthFail }
       <h1 className="font-display font-bold text-brand-green text-4xl sm:text-5xl leading-[1.05] mb-8">{event ? 'Edit event' : 'New event'}</h1>
       <label htmlFor="ev-name" className="block font-semibold text-brand-green mb-2">Event name</label>
       <input id="ev-name" required maxLength={80} value={name} onChange={e => setName(e.target.value)} className={field} placeholder="Wanjiru & Brian’s wedding" />
+      {!event && (
+        <>
+          <label htmlFor="ev-code" className="block font-semibold text-brand-green mt-6 mb-2">Event code <span className="font-normal">(optional)</span></label>
+          <input id="ev-code" value={code.toUpperCase()} onChange={e => setCode(cleanCode(e.target.value))} maxLength={20} autoComplete="off" spellCheck={false} aria-describedby="ev-code-hint" className={`${field} font-semibold tracking-wider placeholder:font-normal placeholder:tracking-normal`} placeholder="WANJIRU2026" />
+          <p id="ev-code-hint" className="text-brand-green/75 mt-2">5 to 16 letters or numbers. Leave it empty and we’ll make one. You can’t change it later, because it’s in the printed QR code. Anyone who guesses it can join, so avoid something like WEDDING.</p>
+        </>
+      )}
       <label htmlFor="ev-date" className="block font-semibold text-brand-green mt-6 mb-2">Date</label>
       <input id="ev-date" type="date" required value={date} onChange={e => setDate(e.target.value)} className={field} />
 
@@ -180,6 +188,8 @@ const EventDetail: React.FC<{ event: CamEvent; onBack: () => void; onAuthFail: (
   const [ev, setEv] = useState(event);
   const [album, setAlbum] = useState<Album | null>(null);
   const [poster, setPoster] = useState<{ url: string; canvas: HTMLCanvasElement } | null>(null);
+  const [look, setLook] = useState<CardLook>('forest');
+  const [headline, setHeadline] = useState(HEADLINE);
   const [editing, setEditing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -207,9 +217,9 @@ const EventDetail: React.FC<{ event: CamEvent; onBack: () => void; onAuthFail: (
   }, []);
   useEffect(() => {
     let live = true;
-    drawPoster(ev).then(canvas => { if (live) setPoster({ canvas, url: canvas.toDataURL('image/png') }); }).catch(() => live && setError('The QR card could not be drawn.'));
-    return () => { live = false; };
-  }, [ev]);
+    const t = setTimeout(() => drawPoster(ev, look, headline).then(canvas => { if (live) setPoster({ canvas, url: canvas.toDataURL('image/png') }); }).catch(() => live && setError('The QR card could not be drawn.')), 200); // waits for a pause in typing
+    return () => { live = false; clearTimeout(t); };
+  }, [ev, look, headline]);
 
   const [invited, setInvited] = useState(false);
   const invite = () => act(async () => {
@@ -217,6 +227,10 @@ const EventDetail: React.FC<{ event: CamEvent; onBack: () => void; onAuthFail: (
   });
   const patch = (p: Partial<CamEvent> & { new_invite?: boolean }) => act(async () => { setEv((await updateEvent(ev.code, p)).event); });
   const savePoster = () => poster?.canvas.toBlob(b => b && saveBlob(b, `QR card ${ev.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.png`), 'image/png');
+  const saveQr = () => act(async () => {
+    const c = await drawQrOnly(ev);
+    c.toBlob(b => b && saveBlob(b, `QR code ${ev.name.replace(/[^\p{L}\p{N} _-]/gu, '')}.png`), 'image/png');
+  });
   const printPoster = () => {
     const w = poster && window.open('', '_blank');
     if (!w) { setError('Your browser blocked the print window. Download the card and print it instead.'); return; }
@@ -245,8 +259,22 @@ const EventDetail: React.FC<{ event: CamEvent; onBack: () => void; onAuthFail: (
         <div>
           <h2 className="font-display font-bold text-2xl text-brand-green">Share it with guests</h2>
           <p className="text-brand-green/75 text-lg mt-1">Code <strong className="text-brand-green tracking-wider">{prettyCode(ev.code)}</strong></p>
-          <div className="flex flex-wrap gap-2 mt-4">
+          <fieldset className="mt-4">
+            <legend className="font-semibold text-brand-green mb-2">Card design</legend>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(LOOKS) as CardLook[]).map(l => (
+                <button key={l} type="button" aria-pressed={look === l} onClick={() => setLook(l)} className={`h-12 pl-2 pr-5 rounded-full bg-white font-semibold text-brand-green flex items-center gap-2.5 ${look === l ? 'ring-2 ring-brand-green' : 'ring-1 ring-brand-green/20 hover:ring-brand-green/50'}`}>
+                  <span aria-hidden="true" className="w-8 h-8 rounded-full ring-1 ring-brand-green/20 flex items-center justify-center" style={{ background: LOOKS[l].bg }}><span className="w-3.5 h-3.5 rounded-[4px]" style={{ background: LOOKS[l].panel }} /></span>
+                  {LOOKS[l].label}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label htmlFor="ev-headline" className="block font-semibold text-brand-green mt-4 mb-2">Card headline</label>
+          <input id="ev-headline" value={headline} maxLength={50} onChange={e => setHeadline(e.target.value)} className={`${field} max-w-md`} placeholder={HEADLINE} />
+          <div className="flex flex-wrap gap-2 mt-5">
             <button onClick={savePoster} disabled={!poster} className={`${quiet} !bg-brand-green !text-white`}><Download size={17} /> Download QR card</button>
+            <button onClick={saveQr} disabled={busy} className={quiet}><QrCode size={17} /> QR code only</button>
             <button onClick={printPoster} disabled={!poster} className={quiet}><Printer size={17} /> Print</button>
             <button onClick={copy} className={quiet}>{copied ? <><Check size={17} /> Copied</> : <><Copy size={17} /> Copy camera link</>}</button>
             <a href={url} target="_blank" rel="noopener noreferrer" className={quiet}><ExternalLink size={17} /> Open as a guest</a>

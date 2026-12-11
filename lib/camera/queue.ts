@@ -1,7 +1,7 @@
 // Photos wait here until they are safely uploaded, so bad signal or closing the page does not lose them.
 import { sendPhoto, ApiError } from './api';
 
-export interface QueuedShot { id: string; code: string; name: string; full: ArrayBuffer; thumb: ArrayBuffer; at: number }
+export interface QueuedShot { id: string; code: string; name: string; full: ArrayBuffer; thumb: ArrayBuffer; hd?: ArrayBuffer; at: number }
 
 const memory = new Map<string, QueuedShot>(); // used when the phone will not give us storage
 let opening: Promise<IDBDatabase | null> | null = null;

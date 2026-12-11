@@ -1,0 +1,104 @@
+// All shop requests come through here: /api/shop?action=...
+import { randomUUID } from 'node:crypto';
+import { PRODUCTS } from '../../data/products.js';
+import { paymentMode, startPayment } from '../_camera/paystack.js';
+import type { ShopOrder } from '../_camera/types.js';
+import { HttpError, answer, cleanText, json, requireHost } from '../_shared/http.js';
+import { limit } from '../_shared/limit.js';
+import { getStore } from '../_shared/store.js';
+import { settleShop } from './settle.js';
+
+export const MAX_ONLINE_KES = 250_000; // the most M-Pesa takes in one payment
+const MAX_EACH = 50;
+const MAX_BODY = 20_000;
+const REF = /^shop-[0-9a-f-]{36}$/;
+
+const readBody = async (req: Request): Promise<any> => {
+  const text = await req.text();
+  if (text.length > MAX_BODY) throw new HttpError(413, 'That order is too large.');
+  try { const b = JSON.parse(text); if (b && typeof b === 'object') return b; } catch { /* below */ }
+  throw new HttpError(400, 'That order did not arrive properly. Please try again.');
+};
+
+// Prices always come from our own list. Whatever prices the phone sends are ignored.
+const priceUp = (raw: unknown): ShopOrder['items'] => {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > PRODUCTS.length) throw new HttpError(400, 'Your bag is empty.');
+  const seen = new Set<string>();
+  return raw.map((r: any) => {
+    const p = PRODUCTS.find(x => x.id === r?.id);
+    const qty = r?.qty;
+    if (!p || seen.has(p.id)) throw new HttpError(409, 'Something in your bag is no longer sold. Please refresh the page.');
+    if (!Number.isInteger(qty) || qty < 1 || qty > MAX_EACH) throw new HttpError(400, `You can order up to ${MAX_EACH} of each item online. For more, ask us on WhatsApp.`);
+    seen.add(p.id);
+    return { id: p.id, name: p.name, qty, kes: Number(p.price) };
+  });
+};
+
+const checkout = async (req: Request) => {
+  const store = await getStore();
+  await limit(req, store, 'checkout', 20, 600);
+  const b = await readBody(req);
+  const mode = paymentMode();
+  if (mode === 'off' || (mode === 'test' && b.test !== true)) throw new HttpError(503, 'Online payment is not open yet. Please order on WhatsApp.');
+
+  const items = priceUp(b.items);
+  const amount_kes = items.reduce((n, i) => n + i.kes * i.qty, 0);
+  if (amount_kes > MAX_ONLINE_KES) throw new HttpError(400, 'This order is too big to pay online. Please order on WhatsApp.');
+  if (b.total !== amount_kes) throw new HttpError(409, 'Our prices have changed. Please refresh the page and check your total.');
+
+  const name = cleanText(b.name, 80);
+  const phone = String(b.phone ?? '').replace(/[\s().-]/g, '');
+  const email = cleanText(b.email, 120);
+  const delivery = (['pickup', 'nairobi', 'kenya'] as const).find(d => d === b.delivery);
+  const address = cleanText(b.address, 200);
+  if (name.length < 2) throw new HttpError(400, 'Please enter your name.');
+  if (!/^(\+?254|0)[17]\d{8}$/.test(phone) && !/^\+[1-9]\d{8,14}$/.test(phone)) throw new HttpError(400, 'Please check your phone number, for example 0712 345 678.');
+  if (email && !/^[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}$/i.test(email)) throw new HttpError(400, 'Please check your email address, or leave it empty.');
+  if (!delivery) throw new HttpError(400, 'Please choose how you would like to get your order.');
+  if (delivery !== 'pickup' && address.length < 4) throw new HttpError(400, 'Please tell us where to deliver.');
+
+  const reference = 'shop-' + randomUUID();
+  const order: ShopOrder = {
+    reference, items, amount_kes, name, phone, email, delivery, address: delivery === 'pickup' ? '' : address, note: cleanText(b.note, 300),
+    is_test: mode === 'test', status: 'pending', created_at: new Date().toISOString(), paid_at: null
+  };
+  await store.createShopOrder(order);
+  // These show beside the payment in the Paystack dashboard
+  const field = (display_name: string, value: string) => ({ display_name, variable_name: display_name.toLowerCase(), value: value.slice(0, 400) });
+  const url = await startPayment({
+    reference, kes: amount_kes, tag: reference.slice(5, 13), email: email || undefined, back: '/safety-equipment',
+    details: { custom_fields: [field('Items', items.map(i => `${i.qty} x ${i.name}`).join('; ')), field('Name', name), field('Phone', phone), field('Delivery', delivery === 'pickup' ? 'Pick up' : address)] }
+  }).catch(e => { console.error('[shop]', e?.message || e); throw new HttpError(502, 'We could not reach the payment page. You have not been charged. Please try again.'); });
+  return json({ url, reference });
+};
+
+const route = async (req: Request): Promise<Response> => {
+  const action = new URL(req.url, 'http://localhost').searchParams.get('action') || '';
+  if (req.method === 'GET') {
+    if (action === 'status') return json({ payments: paymentMode() });
+    if (action === 'orders') { requireHost(req); return json({ orders: await (await getStore()).listShopOrders() }); }
+    throw new HttpError(404, 'Not found.');
+  }
+  if (req.method !== 'POST') throw new HttpError(405, 'Not allowed.');
+  if (action === 'checkout') return checkout(req);
+
+  const b = await readBody(req);
+  const reference = String(b.reference || '');
+  if (!REF.test(reference)) throw new HttpError(404, 'We could not find that order.');
+  const store = await getStore();
+  if (action === 'confirm') {
+    await limit(req, store, 'confirm', 120, 600);
+    const done = await settleShop(store, reference);
+    if (!done) throw new HttpError(404, 'We could not find that order.');
+    // No names, phone numbers or addresses here: payment links get shared and stay in browser history
+    return json({ state: done.state, total: done.order.amount_kes, test: done.order.is_test, items: done.order.items.map(i => ({ name: i.name, qty: i.qty })) });
+  }
+  requireHost(req);
+  if (action === 'done' || action === 'undo') {
+    await (action === 'done' ? store.moveShopOrder(reference, 'paid', 'done') : store.moveShopOrder(reference, 'done', 'paid'));
+    return json({ ok: true });
+  }
+  throw new HttpError(404, 'Not found.');
+};
+
+export const handleShop = (req: Request) => answer('shop', () => route(req));

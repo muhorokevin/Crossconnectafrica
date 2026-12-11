@@ -14,12 +14,16 @@ const RECEIPTS = process.env.CAMERA_RECEIPT_EMAIL || 'crossconnectmissions@proto
 
 const key = () => {
   const k = process.env.PAYSTACK_SECRET_KEY || '';
-  // Test keys accept pretend cards, so never let one run the live site
-  if (process.env.VERCEL_ENV === 'production' && !k.startsWith('sk_live_')) return '';
-  return k;
+  return process.env.VERCEL_ENV !== 'production' || /^sk_(live|test)_/.test(k) ? k : '';
 };
+// Test keys accept pretend cards, so on the live site they only work at this one event
+const TEST_EVENT = 'ccatest2026';
+const testing = () => process.env.VERCEL_ENV === 'production' && key().startsWith('sk_test_');
 const pretend = () => !key() && process.env.CAMERA_LOCAL === '1' && !process.env.VERCEL; // trying it on this computer
-export const paymentsReady = () => !!key() || pretend();
+// For the shop: 'test' means pretend money, so real customers must not be offered it
+export const paymentMode = (): 'live' | 'test' | 'off' =>
+  pretend() || key().startsWith('sk_test_') ? 'test' : key() ? 'live' : 'off';
+export const paymentsReady = (code: string) => pretend() || (!!key() && (!testing() || code === TEST_EVENT));
 
 const call = async (path: string, body?: unknown) => {
   const res = await fetch('https://api.paystack.co' + path, {
@@ -33,18 +37,18 @@ const call = async (path: string, body?: unknown) => {
 };
 
 // Starts a payment and returns the Paystack page to send the guest to
-export const startPayment = async (o: { reference: string; kes: number; code: string; guest: string; eventName: string; photos: number }): Promise<string> => {
-  const back = `${SITE}/camera/${o.code}`;
-  if (pretend()) return `/camera/${o.code}?reference=${o.reference}`;
+export const startPayment = async (o: { reference: string; kes: number; tag: string; back: string; email?: string; details: Record<string, unknown> }): Promise<string> => {
+  const back = SITE + o.back;
+  if (pretend()) return `${o.back}?reference=${o.reference}`;
   const [user, domain] = RECEIPTS.split('@');
   const data = await call('/transaction/initialize', {
-    email: `${user}+${o.guest.slice(0, 8)}@${domain}`,
+    email: o.email || `${user}+${o.tag}@${domain}`,
     amount: o.kes * 100, // Paystack counts in cents
     currency: 'KES',
     reference: o.reference,
     callback_url: back,
     channels: ['mobile_money', 'card'],
-    metadata: { cancel_action: back, event: o.eventName, code: o.code, photos: o.photos }
+    metadata: { cancel_action: back, ...o.details }
   });
   return data.authorization_url;
 };

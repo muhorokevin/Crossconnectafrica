@@ -31,6 +31,22 @@ export interface FilmOrder {
   status: 'pending' | 'paid';
 }
 
+export interface ShopOrder {
+  reference: string;
+  items: { id: string; name: string; qty: number; kes: number }[]; // kes is the price of one
+  amount_kes: number;
+  name: string;
+  phone: string;
+  email: string;
+  delivery: 'pickup' | 'nairobi' | 'kenya';
+  address: string;
+  note: string;
+  is_test: boolean;
+  status: 'pending' | 'paid' | 'done';
+  created_at: string;
+  paid_at: string | null;
+}
+
 export type ReserveResult = 'ok' | 'done' | 'missing' | 'conflict' | 'closed' | 'full' | 'limit';
 
 export interface Store {
@@ -54,4 +70,9 @@ export interface Store {
   putFile(path: string, bytes: Uint8Array): Promise<void>;
   deleteFiles(paths: string[]): Promise<void>;
   signUrls(paths: string[]): Promise<Record<string, string>>;
+  hit(key: string, seconds: number): Promise<number>; // counts a request, for slowing down abuse
+  createShopOrder(o: ShopOrder): Promise<void>;
+  getShopOrder(reference: string): Promise<ShopOrder | null>;
+  listShopOrders(): Promise<ShopOrder[]>;
+  moveShopOrder(reference: string, from: ShopOrder['status'], to: ShopOrder['status']): Promise<void>;
 }

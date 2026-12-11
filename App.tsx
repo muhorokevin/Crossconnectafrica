@@ -21,6 +21,7 @@ import { Route, parsePath, pathFor, applyHead } from './lib/routes';
 import { findService } from './data/services';
 
 // Loaded only when someone opens the disposable camera
+const Orders = lazy(() => import('./pages/shop/Orders'));
 const CameraPage = lazy(() => import('./pages/camera/CameraPage'));
 
 export interface BookingContextData {
@@ -137,6 +138,8 @@ const App: React.FC = () => {
         return <LiabilityWaiver />;
       case ViewState.PARENTAL_CONSENT:
         return <ParentalConsent />;
+      case ViewState.ORDERS:
+        return <Suspense fallback={<div className="min-h-screen bg-brand-cream" />}><Orders /></Suspense>;
       case ViewState.CAMERA:
         return (
           <Suspense fallback={<div className="min-h-screen bg-brand-ink" />}>
@@ -161,7 +164,7 @@ const App: React.FC = () => {
       </main>
 
       {/* The quote page has its own WhatsApp button and a bottom bar on phones */}
-      {currentView !== ViewState.CALCULATOR && <WhatsAppQuickChat />}
+      {currentView !== ViewState.CALCULATOR && currentView !== ViewState.ORDERS && <WhatsAppQuickChat />}
       <Footer setView={setCurrentView} />
     </div>
   );

@@ -8,6 +8,7 @@ import { CATEGORIES, Program, Category, GroupType } from '../data/programs';
 import { BookingContextData } from '../App';
 import Logo from '../components/Logo';
 import CustomCalendar from '../components/CustomCalendar';
+import { KRA_PIN } from '../lib/company';
 
 // Current documents (Rate Card 2026 v8, Company Profile 2026 v2)
 export const RATE_CARD_PDF_URL = '/docs/Cross_Connect_Africa_Rate_Card_2026.pdf';
@@ -25,7 +26,7 @@ export const OFFICIAL_PROFORMA_REMITTANCE = {
   paybill: '303030',
   accountNumber: '2043432128',
   mpesaNumber: '+254710974670',
-  kraPin: 'P052198744M'
+  kraPin: KRA_PIN
 };
 
 // ============================================================
@@ -518,6 +519,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
       clientInfo.needEtims ? `eTIMS invoice needed. Company: ${clientInfo.companyName || 'Not given'}, KRA PIN: ${clientInfo.kraPin || 'Not given'}` : '',
       '',
       'Prices from the Cross Connect Africa 2026 rate card, in Kenya shillings, excluding any taxes that apply. Valid 30 days.',
+      `Cross Connect Africa KRA PIN: ${OFFICIAL_PROFORMA_REMITTANCE.kraPin}`,
       OFFICIAL_PROFORMA_REMITTANCE.website
     ].filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0)).join('\n');
   };

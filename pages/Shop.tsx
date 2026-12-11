@@ -32,9 +32,7 @@ const Shop: React.FC = () => {
   const [payments, setPayments] = useState<Payments>('off');
   // Back from Paystack's payment page
   const [reference, setReference] = useState(() => params().get('reference'));
-  // ?paytest=1 lets us try the payment with pretend money, without offering that to customers
-  const [testing] = useState(() => params().get('paytest') === '1');
-  const canPay = payments === 'live' || (payments === 'test' && testing);
+  const canPay = payments !== 'off';
 
   useEffect(() => { saveBag(bag); }, [bag]);
   useEffect(() => { getPayments().then(setPayments).catch(() => { /* paying later still works */ }); }, []);

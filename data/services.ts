@@ -155,11 +155,11 @@ export const SERVICE_PAGES: ServicePageData[] = [
     slug: 'event-medics',
     name: 'Event medics',
     titleTag: 'Event Medics & Ambulance Standby in Kenya | Cross Connect Africa',
-    metaDescription: 'Trained event medics, medical kits and ambulance standby for weddings, sports days, concerts and conferences in Kenya. From KES 13,100. Get a quote.',
+    metaDescription: 'Trained event medics, medical kits and ambulance standby for weddings, sports days, concerts and conferences in Kenya. From KES 19,500. Get a quote.',
     eyebrow: 'Medical standby · Weddings, sports, concerts',
     h1: 'Event medics and ambulance standby',
     intro: 'Trained medics, medical kits and an ambulance on standby for weddings, sports days, concerts and conferences, sized to your crowd and the risk of the event.',
-    priceLine: 'From KES 13,100. Medics are KES 2,400 per hour, adjusted for event risk, with a 4-hour minimum.',
+    priceLine: 'From KES 19,500. Medics are KES 2,000 per hour, adjusted for event risk, with at least 2 medics and a 4-hour minimum.',
     included: [
       'Medics sized to your crowd: about 1 per 60 to 150 people, depending on risk',
       'A medical kit for every two medics',
@@ -174,7 +174,7 @@ export const SERVICE_PAGES: ServicePageData[] = [
     programId: 'medic_standby',
     faqs: [
       { q: 'How many medics does my event need?', a: 'About one medic per 150 people for low-risk events like conferences and weddings, one per 100 for concerts and sports days, and one per 60 for marathons, hikes and large crowds. The quote page recommends a number for you.' },
-      { q: 'Can you provide an ambulance?', a: 'Yes. An ambulance with driver and EMT is KES 28,000 for up to 8 hours, then KES 3,000 per extra hour.' },
+      { q: 'Can you provide an ambulance?', a: 'Yes. An ambulance with driver and EMT for up to 8 hours is KES 32,000 for basic life support (BLS) or KES 38,000 for advanced cardiac life support (ACLS), then KES 3,000 per extra hour.' },
       TRAVEL_FAQ,
       BOOKING_FAQ
     ]

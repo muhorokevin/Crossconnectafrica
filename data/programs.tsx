@@ -319,18 +319,18 @@ export const CATEGORIES: Category[] = [
         icon: <ShieldPlus size={16} />,
         quoteTitle: 'Event Medical Standby & Ambulance',
         audience: 'Meetings, Weddings, Sports Days, Concerts, Marathons',
-        description: 'KES 2,400 per medic per hour (4-hour minimum) × risk multiplier (Low ×1.00, Medium ×1.15, High ×1.35) + stocked medic kit (KES 3,500 per 2 medics). From KES 13,100.',
+        description: 'KES 2,000 per medic per hour (2 medics and 4 hours minimum) × risk multiplier (Low ×1.00, Medium ×1.15, High ×1.35) + stocked medic kit (KES 3,500 per 2 medics). From KES 19,500.',
         outcomes: 'Trained Medics on Standby, Rapid Triage & Optional Ambulance Cover.',
         image: '/images/event-marshal.jpg',
-        basePrice: 13100,
+        basePrice: 19500,
         priceType: 'medic_v6',
         durations: [
-          { label: 'Calculated by Hours (4h min), Medics, Risk Tier & Ambulance (From KES 13,100)', price: 13100, days: 0.5, isGroup: false }
+          { label: 'Calculated by Hours (4h min), Medics (2 min), Risk Tier & Ambulance (From KES 19,500)', price: 19500, days: 0.5, isGroup: false }
         ],
         inclusions: [
-          'Trained medics on standby for the booked hours (KES 2,400/hr base rate)',
+          'Trained medics on standby for the booked hours (KES 2,000/hr base rate, at least 2 medics)',
           'A stocked medic kit (KES 3,500, one for every two medics)',
-          'Optional ambulance with driver & EMT (KES 28,000 up to 8 hrs; KES 3,000/extra hr)',
+          'Optional ambulance with driver & EMT, up to 8 hrs: BLS KES 32,000 or ACLS KES 38,000 (KES 3,000/extra hr)',
           'Optional written event medical plan & risk review (KES 5,000)'
         ],
         participantsBring: ['N/A'],

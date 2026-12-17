@@ -189,7 +189,7 @@ ${form.message || 'Kindly share package options, itinerary and official quote.'}
                   <span>Profile</span>
                 </a>
                 <a
-                  href="/docs/Cross_Connect_Africa_Rate_Card_2026.pdf"
+                  href="/docs/Cross_Connect_Africa_Rate_Card_2027.pdf"
                   target="_blank" rel="noopener noreferrer"
                   className="px-3.5 py-2 bg-white text-brand-green border border-brand-green/20 rounded-xl font-bold text-xs uppercase tracking-wider hover:bg-brand-sand transition-all shadow-sm flex items-center gap-1.5"
                 >

@@ -73,7 +73,7 @@ const ServicePage: React.FC<Props> = ({ service, setView, onNavigateToBooking })
           <div className="rounded-[28px] bg-brand-ink text-white p-7 md:p-8 lg:sticky lg:top-24">
             <p className="text-sm text-white/55">Price</p>
             <p className="font-display font-bold text-xl md:text-2xl leading-snug mt-2 text-brand-amber">{service.priceLine}</p>
-            <p className="text-white/60 text-sm mt-3">2026 rate card prices in Kenya shillings. A 50% deposit secures your date.</p>
+            <p className="text-white/60 text-sm mt-3">2027 rate card prices in Kenya shillings. A 50% deposit secures your date.</p>
             <button onClick={book} className="mt-6 w-full h-13 py-3.5 rounded-full bg-brand-amber text-brand-ink font-semibold flex items-center justify-center gap-2 hover:bg-white transition-colors">
               See your exact price <ArrowRight size={17} />
             </button>

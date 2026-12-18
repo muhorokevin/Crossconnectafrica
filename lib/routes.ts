@@ -54,7 +54,7 @@ const PAGE_META: Partial<Record<ViewState, { title: string; description: string 
   },
   [ViewState.CALCULATOR]: {
     title: 'Get a Quote in a Minute | Cross Connect Africa Kenya',
-    description: 'See your price for team building, first aid, fire safety, drills, event medics or an MC in a minute, using our 2026 rate card. Send it to us on WhatsApp.'
+    description: 'See your price for team building, first aid, fire safety, drills, event medics or an MC in a minute, using our 2027 rate card. Send it to us on WhatsApp.'
   },
   [ViewState.EVENTS]: {
     title: 'Upcoming Events, Trainings & Guided Hikes in Kenya | Cross Connect Africa',
@@ -62,7 +62,7 @@ const PAGE_META: Partial<Record<ViewState, { title: string; description: string 
   },
   [ViewState.SHOP]: {
     title: 'Fire Extinguishers & First Aid Kits in Nairobi | Cross Connect Africa',
-    description: 'Buy fire extinguishers, fire blankets, smoke alarms, first aid kits, signs and safety packs in Nairobi, supplied and fitted. Prices from our 2026 rate card.'
+    description: 'Buy fire extinguishers, fire blankets, smoke alarms, first aid kits, signs and safety packs in Nairobi, supplied and fitted. Prices from our 2027 rate card.'
   },
   [ViewState.CONTACT]: {
     title: 'Contact Cross Connect Africa | Valley View Office Park, Nairobi',

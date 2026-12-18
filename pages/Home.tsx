@@ -33,7 +33,7 @@ const SERVICE_SLUG: Record<string, string> = {
 const SERVICES: { title: string; desc: string; from: string; img: string; programId?: string; view?: ViewState }[] = [
   { title: 'Team building', desc: 'Physical games that get everyone moving, laughing and working together, planned around what your team needs.', from: 'From KES 6,000', img: '/images/team-sack-race.jpg', programId: 'tb_corporate_fullday' },
   { title: 'First aid and fire safety training', desc: 'CPR, choking, bleeding, burns and live extinguisher practice, taught hands-on with Kenya Red Cross instructors.', from: 'From KES 23,400', img: '/images/first-aid-cpr.jpg', programId: 'first_aid' },
-  { title: 'Event medics', desc: 'Trained medics, kits and an ambulance on standby for weddings, sports days, concerts and conferences.', from: 'From KES 13,100', img: '/images/event-marshal.jpg', programId: 'medic_standby' },
+  { title: 'Event medics', desc: 'Trained medics, kits and an ambulance on standby for weddings, sports days, concerts and conferences.', from: 'From KES 19,500', img: '/images/event-marshal.jpg', programId: 'medic_standby' },
   { title: 'MC and event hosting', desc: 'Kevin hosts weddings, galas, company, church and school events in English and Swahili.', from: 'From KES 10,000', img: '/images/mc-kevin.jpg', programId: 'mc_service' },
   { title: 'Families at home', desc: 'Fire safety, first aid and fun for one household, at your home. One price for up to 6 people.', from: 'From KES 8,000', img: '/images/family-outing.jpg', programId: 'family_packages' },
   { title: 'Fire and emergency drills', desc: 'Planned evacuation drills with marshals, emergency services if needed, and a written report.', from: 'From KES 70,000', img: '/images/fire-training.jpg', programId: 'fire_drill' },
@@ -208,7 +208,7 @@ const Home: React.FC<HomeProps> = ({ setView, onNavigateToBooking }) => {
             <h2 className="font-display font-bold text-brand-green text-4xl md:text-6xl leading-[1.02] mt-4">Book one service, or combine a few into one day.</h2>
           </div>
           <a href={RATE_CARD_PDF_URL} target="_blank" rel="noopener noreferrer" className="reveal inline-flex items-center gap-2 h-12 px-5 rounded-full ring-1 ring-brand-green/20 text-brand-green font-semibold hover:bg-brand-green hover:text-white transition-colors shrink-0 self-start md:self-auto">
-            <Download size={17} /> 2026 rate card
+            <Download size={17} /> 2027 rate card
           </a>
         </div>
 

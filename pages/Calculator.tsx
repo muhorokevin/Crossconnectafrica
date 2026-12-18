@@ -9,8 +9,8 @@ import { BookingContextData } from '../App';
 import Logo from '../components/Logo';
 import CustomCalendar from '../components/CustomCalendar';
 
-// Current documents (Rate Card 2026 v8, Company Profile 2026 v2)
-export const RATE_CARD_PDF_URL = '/docs/Cross_Connect_Africa_Rate_Card_2026.pdf';
+// Current documents (Rate Card 2027, Company Profile 2026 v2)
+export const RATE_CARD_PDF_URL = '/docs/Cross_Connect_Africa_Rate_Card_2027.pdf';
 export const COMPANY_PROFILE_PDF_URL = '/docs/Cross_Connect_Africa_Company_Profile_2026.pdf';
 
 // Official details printed on proforma quotes
@@ -59,11 +59,20 @@ const TOWNS = [
 ] as const;
 type TownId = typeof TOWNS[number]['id'];
 
-// Event medics risk levels (page 17)
+// Event medics (Rate Card 2027, page 17). At least 2 medics on every event, as our
+// Red Cross responders require, then one per paxPerMedic people.
+const MEDIC_RATE = 2000;
+const MIN_MEDICS = 2;
+const AMBULANCE = {
+  bls: { label: 'BLS (basic life support)', price: 32000 },
+  acls: { label: 'ACLS (advanced cardiac life support)', price: 38000 }
+} as const;
+type AmbulanceType = keyof typeof AMBULANCE;
+// Event medics risk levels
 const MEDIC_RISK_TIERS = {
-  low: { id: 'low', title: 'Low risk', examples: 'Meetings, conferences, church services, weddings', multiplier: 1.0, paxPerMedic: 150, ambulanceFrom: 300 },
-  medium: { id: 'medium', title: 'Medium risk', examples: 'School sports, concerts, festivals, team building', multiplier: 1.15, paxPerMedic: 100, ambulanceFrom: 200 },
-  high: { id: 'high', title: 'High risk', examples: 'Marathons, hikes, motorsport, large crowds, rough terrain', multiplier: 1.35, paxPerMedic: 60, ambulanceFrom: 100 }
+  low: { id: 'low', title: 'Low risk', examples: 'Meetings, conferences, church services, weddings', multiplier: 1.0, paxPerMedic: 100, ambulanceFrom: 300 },
+  medium: { id: 'medium', title: 'Medium risk', examples: 'School sports, concerts, festivals, team building', multiplier: 1.15, paxPerMedic: 75, ambulanceFrom: 200 },
+  high: { id: 'high', title: 'High risk', examples: 'Marathons, hikes, motorsport, large crowds, rough terrain', multiplier: 1.35, paxPerMedic: 50, ambulanceFrom: 100 }
 };
 type MedicRisk = keyof typeof MEDIC_RISK_TIERS;
 
@@ -84,7 +93,7 @@ const ADDONS = [
   { id: 'tb_mc_host', label: 'MC and energizer host', price: 15000, type: 'flat', category: 'team_building' },
   { id: 'tb_tshirts', label: 'Branded T-shirts', price: 700, type: 'pp', category: 'team_building' },
 
-  { id: 'drill_amb', label: 'Ambulance on standby, up to 8 hrs (estimate)', price: 22000, type: 'flat', category: 'fire_drill_only' },
+  { id: 'drill_amb', label: 'Ambulance on standby, up to 8 hrs (estimate)', price: 27500, type: 'flat', category: 'fire_drill_only' },
   { id: 'drill_fire_eng', label: 'Fire engine on standby (estimate)', price: 38500, type: 'flat', category: 'fire_drill_only' },
   { id: 'drill_police', label: 'Police liaison and traffic marshals (estimate)', price: 5500, type: 'flat', category: 'fire_drill_only' },
 
@@ -289,6 +298,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
   const [medicHours, setMedicHours] = useState(4);
   const [manualMedics, setManualMedics] = useState<number | null>(null);
   const [includeAmbulance, setIncludeAmbulance] = useState(false);
+  const [ambulanceType, setAmbulanceType] = useState<AmbulanceType>('bls');
   const [includeMedicalPlan, setIncludeMedicalPlan] = useState(false);
 
   // MC
@@ -338,7 +348,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
     if (pt === 'family' && pax > 20) setPax(4);
   }, [pt]);
 
-  const recommendedMedics = Math.max(1, Math.ceil(Math.max(1, pax) / MEDIC_RISK_TIERS[medicRisk].paxPerMedic));
+  const recommendedMedics = Math.max(MIN_MEDICS, Math.ceil(Math.max(1, pax) / MEDIC_RISK_TIERS[medicRisk].paxPerMedic));
   const medicsCount = manualMedics ?? recommendedMedics;
 
   const defaultCrew = useMemo(() => {
@@ -353,7 +363,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
   const distanceKm = town === 'other' ? customKm : townObj.km;
 
   // ==========================================================
-  // PRICE ENGINE (Rate Card 2026 v8)
+  // PRICE ENGINE (Rate Card 2026 v8; event medics and drill ambulance from Rate Card 2027)
   // ==========================================================
   const quote = useMemo(() => {
     const lines: Line[] = [];
@@ -402,13 +412,14 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
     } else if (pt === 'medic_v6') {
       const hours = Math.max(4, medicHours);
       const tier = MEDIC_RISK_TIERS[medicRisk];
-      const rate = Math.round(2400 * tier.multiplier);
+      const rate = Math.round(MEDIC_RATE * tier.multiplier);
       lines.push({ label: 'Medics on standby', detail: `${medicsCount} medic${medicsCount > 1 ? 's' : ''} × ${hours} hours × ${formatKES(rate)} (${tier.title.toLowerCase()})`, amount: medicsCount * hours * rate, group: 'service' });
       const kits = Math.ceil(medicsCount / 2);
       lines.push({ label: `Medic kit${kits > 1 ? 's' : ''}`, detail: `${kits} × KES 3,500 (one per two medics)`, amount: kits * 3500, group: 'service' });
       if (includeAmbulance) {
         const extra = Math.max(0, hours - 8);
-        lines.push({ label: 'Ambulance with driver and EMT', detail: extra ? `Up to 8 hours, plus ${extra} extra hour${extra > 1 ? 's' : ''} × KES 3,000` : 'Up to 8 hours', amount: 28000 + extra * 3000, group: 'service' });
+        const amb = AMBULANCE[ambulanceType];
+        lines.push({ label: `Ambulance, ${amb.label}, with driver and EMT`, detail: extra ? `Up to 8 hours, plus ${extra} extra hour${extra > 1 ? 's' : ''} × KES 3,000` : 'Up to 8 hours', amount: amb.price + extra * 3000, group: 'service' });
       }
       if (includeMedicalPlan) lines.push({ label: 'Event medical plan and risk review', amount: 5000, group: 'service' });
     } else if (pt === 'mc_v6') {
@@ -484,7 +495,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
     return { lines, total, deposit: total / 2, savings, minFeeApplied, perHead: total / people, travelNote, days };
   }, [
     selectedProgram, variant, pt, pax, groupType, includePaSystem, assessmentSite, isYearlyRefresher,
-    medicRisk, medicHours, medicsCount, includeAmbulance, includeMedicalPlan, mcExtraHours,
+    medicRisk, medicHours, medicsCount, includeAmbulance, ambulanceType, includeMedicalPlan, mcExtraHours,
     isSelfContained, clientCoversTravel, distanceKm, crew, chosenAddons, venueType, fleetType, selectedMeals
   ]);
 
@@ -517,7 +528,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
       clientInfo.leadEmail ? `Email: ${clientInfo.leadEmail}` : '',
       clientInfo.needEtims ? `eTIMS invoice needed. Company: ${clientInfo.companyName || 'Not given'}, KRA PIN: ${clientInfo.kraPin || 'Not given'}` : '',
       '',
-      'Prices from the Cross Connect Africa 2026 rate card, in Kenya shillings, excluding any taxes that apply. Valid 30 days.',
+      'Prices from the Cross Connect Africa 2027 rate card, in Kenya shillings, excluding any taxes that apply. Valid 30 days.',
       OFFICIAL_PROFORMA_REMITTANCE.website
     ].filter((l, i, arr) => l !== '' || (arr[i - 1] !== '' && i > 0)).join('\n');
   };
@@ -731,7 +742,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
         {/* HEADER */}
         <header className="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8 md:mb-10">
           <div className="max-w-2xl">
-            <p className="eyebrow text-brand-gold">2026 rate card prices</p>
+            <p className="eyebrow text-brand-gold">2027 rate card prices</p>
             <h1 className="font-display font-bold text-brand-green text-4xl sm:text-5xl md:text-6xl leading-[1] mt-3">Get your price.</h1>
             <p className="text-lg text-brand-green/65 mt-4 leading-relaxed">A few quick questions. Your price updates as you go, and you can send it to us on WhatsApp at the end.</p>
           </div>
@@ -915,7 +926,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
                         <div className="grid grid-cols-1 gap-2.5">
                           {(Object.keys(MEDIC_RISK_TIERS) as MedicRisk[]).map(k => {
                             const t = MEDIC_RISK_TIERS[k];
-                            return <Choice key={k} selected={medicRisk === k} onClick={() => { setMedicRisk(k); setManualMedics(null); }} title={t.title} sub={`${t.examples}. 1 medic per ${t.paxPerMedic} people.`} />;
+                            return <Choice key={k} selected={medicRisk === k} onClick={() => { setMedicRisk(k); setManualMedics(null); }} title={t.title} sub={`${t.examples}. At least ${MIN_MEDICS} medics, then 1 per ${t.paxPerMedic} people.`} />;
                           })}
                         </div>
                       </div>
@@ -923,17 +934,26 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
                         <div>
                           <FieldLabel htmlFor="hours">Hours on standby</FieldLabel>
                           <Stepper id="hours" value={medicHours} onChange={setMedicHours} min={4} max={48} />
-                          <p className="text-sm text-brand-green/55 mt-2.5">4 hour minimum.</p>
+                          <p className="text-sm text-brand-green/55 mt-2.5">4 hour minimum. KES 2,000 per medic per hour, adjusted for risk.</p>
                         </div>
                         <div>
                           <FieldLabel htmlFor="medics">Number of medics</FieldLabel>
-                          <Stepper id="medics" value={medicsCount} onChange={(v) => setManualMedics(v)} min={1} max={50} />
+                          <Stepper id="medics" value={medicsCount} onChange={(v) => setManualMedics(v)} min={MIN_MEDICS} max={50} />
                           <p className="text-sm text-brand-green/55 mt-2.5">
                             We recommend {recommendedMedics}.{manualMedics !== null && manualMedics !== recommendedMedics && <button type="button" onClick={() => setManualMedics(null)} className="ml-1 text-brand-green font-semibold underline">Use {recommendedMedics}</button>}
                           </p>
                         </div>
                       </div>
-                      <Toggle checked={includeAmbulance} onChange={setIncludeAmbulance} title="Add an ambulance with driver and EMT (KES 28,000)" sub={pax >= MEDIC_RISK_TIERS[medicRisk].ambulanceFrom ? `Advised for a ${MEDIC_RISK_TIERS[medicRisk].title.toLowerCase()} event of this size.` : 'Up to 8 hours, then KES 3,000 per extra hour.'} />
+                      <Toggle checked={includeAmbulance} onChange={setIncludeAmbulance} title="Add an ambulance with driver and EMT (from KES 32,000)" sub={pax >= MEDIC_RISK_TIERS[medicRisk].ambulanceFrom ? `Advised for a ${MEDIC_RISK_TIERS[medicRisk].title.toLowerCase()} event of this size.` : 'Up to 8 hours, then KES 3,000 per extra hour.'} />
+                      {includeAmbulance && (
+                        <div>
+                          <FieldLabel>Which ambulance?</FieldLabel>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <Choice selected={ambulanceType === 'bls'} onClick={() => setAmbulanceType('bls')} title="Basic life support (BLS)" sub="Right for most events." aside="KES 32,000" />
+                            <Choice selected={ambulanceType === 'acls'} onClick={() => setAmbulanceType('acls')} title="Advanced cardiac life support (ACLS)" sub="High-risk events, marathons, older crowds." aside="KES 38,000" />
+                          </div>
+                        </div>
+                      )}
                       <Toggle checked={includeMedicalPlan} onChange={setIncludeMedicalPlan} title="Add an event medical plan and risk review (KES 5,000)" />
                     </>
                   )}
@@ -1307,13 +1327,13 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
         <div role="dialog" aria-modal="true" aria-label="Rate card" className="fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 md:p-6 print:hidden" onClick={() => setShowPdfModal(null)}>
           <div onClick={e => e.stopPropagation()} className="bg-white w-full max-w-5xl h-[88vh] rounded-[28px] overflow-hidden shadow-2xl flex flex-col">
             <div className="flex items-center justify-between gap-3 px-5 py-3 border-b border-gray-100">
-              <p className="font-display font-bold text-brand-green">Rate card 2026</p>
+              <p className="font-display font-bold text-brand-green">Rate card 2027</p>
               <div className="flex items-center gap-2">
                 <a href={showPdfModal} download className="h-10 px-4 rounded-full bg-brand-green text-white text-sm font-semibold flex items-center gap-1.5"><Download size={15} /> Download</a>
                 <button onClick={() => setShowPdfModal(null)} aria-label="Close" className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600"><X size={20} /></button>
               </div>
             </div>
-            <iframe src={showPdfModal} title="Cross Connect Africa rate card 2026" className="flex-1 w-full border-none bg-gray-100" />
+            <iframe src={showPdfModal} title="Cross Connect Africa rate card 2027" className="flex-1 w-full border-none bg-gray-100" />
           </div>
         </div>
       )}

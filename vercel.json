@@ -42,6 +42,13 @@
       ]
     }
   ],
+  "redirects": [
+    {
+      "source": "/docs/Cross_Connect_Africa_Rate_Card_2026.pdf",
+      "destination": "/docs/Cross_Connect_Africa_Rate_Card_2027.pdf",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/((?!api/|assets/|images/|videos/|docs/|.*\\..*).*)",

@@ -4,7 +4,8 @@ import { HttpError, answer, cleanText, hostPassword, isHost, json, newToken, req
 import { limit } from '../_shared/limit.js';
 import { getStore } from '../_shared/store.js';
 import { settleShop } from '../_shop/settle.js';
-import { PACKS, checkPayment, paymentsReady, signedByPaystack, startPayment } from './paystack.js';
+import { PAYBILL, mpesaCode } from '../_shared/mpesa.js';
+import { PACKS, checkPayment, paymentMode, paymentsReady, signedByPaystack, startPayment } from './paystack.js';
 import type { CameraEvent, Store } from './types.js';
 
 const MAX_PHOTOS_PER_EVENT = 1500;
@@ -57,7 +58,30 @@ const eventFields = (b: any, current?: CameraEvent) => {
 };
 
 // ---- Extra film ----
-const filmOnSale = (e: CameraEvent) => e.sell_film && e.is_open && e.shots_per_guest > 0 && paymentsReady(e.code);
+const filmOnSale = (e: CameraEvent) => e.sell_film && e.is_open && e.shots_per_guest > 0;
+// Paystack once it is live; until then, the NCBA Paybill
+const filmPay = (e: CameraEvent) => (paymentMode() !== 'off' && paymentsReady(e.code) ? 'paystack' as const : 'mpesa' as const);
+const MAX_MPESA_PHOTOS = 108; // a guest typing made-up codes gets no further than this
+
+// The guest paid the Paybill and typed the M-Pesa code: the film is theirs straight away
+const mpesaFilm = async (req: Request, store: Store, b: any) => {
+  const guest = guestOf(req);
+  const pack = PACKS.find(p => p.id === b.pack);
+  await limit(req, store, 'mpesa', 30, 600, 'Too many tries. Please wait ten minutes, or ask the host.');
+  const ev = await loadEvent(store, b.code);
+  if (!guest || !pack) throw new HttpError(400, 'Choose how much film you would like.');
+  if (!filmOnSale(ev)) throw new HttpError(403, 'Extra film is not on sale for this event.');
+  const code = mpesaCode(b.mpesa);
+  if (!code) throw new HttpError(400, 'Please type the M-Pesa code from your payment message. It looks like TLB4XK2P9Q.');
+  if (await store.boughtPhotos(ev.code, guest) + pack.photos > MAX_MPESA_PHOTOS) throw new HttpError(403, 'You have bought a lot of film already. Please ask the host for more.');
+  if ((await store.listPhotos(ev.code)).length + pack.photos > MAX_PHOTOS_PER_EVENT) throw new HttpError(403, 'This event’s album is almost full, so we have stopped selling film.');
+  const reference = 'mpesa-' + code;
+  if (await store.getOrder(reference)) throw new HttpError(409, 'That M-Pesa code has already been used.');
+  await store.createOrder({ reference, event_code: ev.code, event_name: ev.name, guest_id: guest, photos: pack.photos, amount_kes: pack.kes, status: 'pending' })
+    .catch(() => { throw new HttpError(409, 'That M-Pesa code has already been used.'); });
+  await store.markPaid(reference);
+  return json({ photos: pack.photos });
+};
 
 const buyFilm = async (req: Request, store: Store, b: any) => {
   const guest = guestOf(req);
@@ -65,7 +89,7 @@ const buyFilm = async (req: Request, store: Store, b: any) => {
   await limit(req, store, 'buy', 60, 600);
   const ev = await loadEvent(store, b.code);
   if (!guest || !pack) throw new HttpError(400, 'Choose how much film you would like.');
-  if (!filmOnSale(ev)) throw new HttpError(403, 'Extra film is not on sale for this event.');
+  if (!filmOnSale(ev) || filmPay(ev) !== 'paystack') throw new HttpError(403, 'Extra film is not on sale for this event.');
   if ((await store.listPhotos(ev.code)).length + pack.photos > MAX_PHOTOS_PER_EVENT) throw new HttpError(403, 'This event’s album is almost full, so we have stopped selling film.');
   const reference = 'cca-' + randomUUID();
   await store.createOrder({ reference, event_code: ev.code, event_name: ev.name, guest_id: guest, photos: pack.photos, amount_kes: pack.kes, status: 'pending' });
@@ -111,6 +135,8 @@ const album = async (req: Request, store: Store, code: string | null) => {
     extra,
     sales,
     packs: !viewOnly && filmOnSale(ev) ? PACKS : [],
+    pay: filmPay(ev),
+    paybill: PAYBILL,
     locked: locked(ev),
     now: new Date().toISOString(),
     total: rows.length,
@@ -205,6 +231,7 @@ const route = async (req: Request): Promise<Response> => {
 
   const store = await getStore();
   if (action === 'buy') return buyFilm(req, store, b);
+  if (action === 'film-mpesa') return mpesaFilm(req, store, b);
   if (action === 'confirm') {
     const done = await settle(store, String(b.reference || ''));
     if (!done) throw new HttpError(404, 'We could not find that payment.');

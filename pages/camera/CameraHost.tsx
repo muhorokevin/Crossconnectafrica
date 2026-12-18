@@ -307,9 +307,16 @@ const EventDetail: React.FC<{ event: CamEvent; onBack: () => void; onAuthFail: (
             </div>
             {(ev.shots_per_guest > 0 || !!album?.sales?.orders) && (
               <div className="py-3"><dt className="font-semibold text-brand-green">Extra film</dt><dd className="text-brand-green/75">
-                {!ev.sell_film ? 'Not for sale' : album && album.packs.length === 0 && ev.is_open && ev.shots_per_guest > 0 ? 'Waiting for your Paystack key' : 'On sale to guests'}
+                {!ev.sell_film ? 'Not for sale' : `On sale to guests, paid ${album?.pay === 'paystack' ? 'through Paystack' : 'to your NCBA Paybill'}`}
                 {!!album?.sales?.orders && `, ${album.sales.orders} sold for KES ${album.sales.kes.toLocaleString()}`}
-              </dd></div>
+              </dd>
+              {!!album?.sales?.codes.length && (
+                <details className="mt-2">
+                  <summary className="cursor-pointer font-semibold text-brand-green">M-Pesa codes to check on your NCBA statement ({album.sales.codes.length})</summary>
+                  <ul className="mt-2 text-brand-green/85 tabular-nums">{album.sales.codes.map(c => <li key={c.code}><strong className="select-all">{c.code}</strong>, KES {c.kes}{c.at && `, ${dateAndTime(c.at)}`}</li>)}</ul>
+                </details>
+              )}
+              </div>
             )}
           </dl>
         </div>

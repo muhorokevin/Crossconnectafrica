@@ -5,7 +5,8 @@ export interface CamEvent {
 }
 export interface CamPhoto { id: string; name: string; at: string; mine: boolean; url: string; thumb: string; hd?: string }
 export interface FilmPack { id: string; photos: number; kes: number }
-export interface Album { viewOnly: boolean; extra: number; packs: FilmPack[]; sales?: { orders: number; kes: number }; event: CamEvent; locked: boolean; now: string; total: number; used: number; photos: CamPhoto[] }
+export interface Paybill { number: string; account: string; bank: string }
+export interface Album { viewOnly: boolean; extra: number; packs: FilmPack[]; pay: 'paystack' | 'mpesa'; paybill: Paybill; sales?: { orders: number; kes: number; codes: { code: string; kes: number; at: string }[] }; event: CamEvent; locked: boolean; now: string; total: number; used: number; photos: CamPhoto[] }
 
 export class ApiError extends Error {
   constructor(public status: number, message: string, public reason?: string) { super(message); }
@@ -70,6 +71,7 @@ const request = async <T,>(action: string, opts: { body?: unknown; form?: FormDa
 export const getAlbum = (code: string, host = false) => request<Album>('album', { query: `&code=${encodeURIComponent(code)}`, host });
 export const deletePhoto = (id: string, host = false) => request('delete-photo', { body: { id }, host });
 export const buyFilm = (code: string, pack: string) => request<{ url: string; reference: string }>('buy', { body: { code, pack } });
+export const filmByMpesa = (code: string, pack: string, mpesa: string) => request<{ photos: number }>('film-mpesa', { body: { code, pack, mpesa } });
 export const confirmPayment = (reference: string) => request<{ state: 'paid' | 'waiting' | 'failed'; photos: number }>('confirm', { body: { reference } });
 // Payments this phone has started but not seen finish, so a guest who closes the page still gets their film
 const PENDING = 'cca-cam-pending';

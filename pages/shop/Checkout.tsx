@@ -80,11 +80,11 @@ const Checkout: React.FC<{ items: { id: string; qty: number }[]; total: number; 
             {busy === 'online' ? <><Loader2 size={20} className="animate-spin" /> Opening payment…</> : <><Lock size={18} /> Pay {kes(total)} now</>}
           </button>
         )}
-        {canPay && <p className="mt-2 text-sm text-center">{test ? <strong className="block p-2 rounded-lg bg-amber-100 text-amber-950">Online payment is still being tested, so no real money moves. To buy today, choose pay later.</strong> : "M-Pesa or card, on Paystack's secure page."}</p>}
+        {canPay && <p className="mt-2 text-sm text-center">M-Pesa or card, on Paystack's secure page.</p>}
         <button type="submit" value="later" disabled={!!busy} className={`${button} ${canPay ? 'mt-3 bg-white ring-1 ring-inset ring-brand-green/30' : 'bg-brand-amber text-brand-ink hover:bg-brand-gold'}`}>
-          {busy === 'later' ? <><Loader2 size={20} className="animate-spin" /> One moment…</> : 'Order now, pay later'}
+          {busy === 'later' ? <><Loader2 size={20} className="animate-spin" /> One moment…</> : canPay ? 'Order now, pay later' : <>Order and pay by M-Pesa, {kes(total)}</>}
         </button>
-        <p className="mt-2 text-sm text-brand-green/75 text-center">We confirm your order, then you pay by M-Pesa.{f.delivery !== 'pickup' && ' We will call you about the delivery cost.'}</p>
+        <p className="mt-2 text-sm text-brand-green/75 text-center">{canPay ? 'We confirm your order, then you pay by M-Pesa.' : 'The next page shows our M-Pesa Paybill and the amount to pay.'}{f.delivery !== 'pickup' && ' We will call you about the delivery cost.'}</p>
       </div>
     </form>
   );

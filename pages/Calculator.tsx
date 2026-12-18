@@ -21,9 +21,9 @@ export const OFFICIAL_PROFORMA_REMITTANCE = {
   email: 'crossconnectmissions@protonmail.com',
   phone: '+254 710 974 670',
   website: 'www.crossconnectafrica.co.ke',
-  bank: 'Absa Bank Kenya Plc',
-  paybill: '303030',
-  accountNumber: '2043432128',
+  bank: 'NCBA Bank Kenya',
+  paybill: '880100',
+  accountNumber: '9331550012',
   mpesaNumber: '+254710974670',
   kraPin: 'P052198744M'
 };
@@ -619,7 +619,7 @@ const Calculator: React.FC<{ initialData?: BookingContextData | null }> = ({ ini
         <div className="space-y-0.5">
           <p className="font-semibold text-brand-green uppercase tracking-wider mb-1">How to pay</p>
           <p>{OFFICIAL_PROFORMA_REMITTANCE.bank}, account {OFFICIAL_PROFORMA_REMITTANCE.accountNumber}</p>
-          <p>M-Pesa Paybill {OFFICIAL_PROFORMA_REMITTANCE.paybill}, account {OFFICIAL_PROFORMA_REMITTANCE.accountNumber}</p>
+          <p>M-Pesa Paybill {OFFICIAL_PROFORMA_REMITTANCE.paybill} (NCBA), account {OFFICIAL_PROFORMA_REMITTANCE.accountNumber}</p>
         </div>
         <div className="sm:text-right space-y-0.5">
           <p>A 50% deposit confirms your date. The balance is due on completion.</p>

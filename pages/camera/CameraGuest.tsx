@@ -172,6 +172,13 @@ const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw
     sync();
   };
 
+  // Paid by M-Pesa: the film is added, so back to shooting
+  const added = async (photos: number) => {
+    await refresh();
+    setNotice(`${photos} more photos added. Keep shooting!`);
+    if (!album.viewOnly) setScreen('camera');
+  };
+
   const begin = (s: Screen) => {
     store.set('cca-cam-name', name.trim());
     setScreen(s);
@@ -190,7 +197,7 @@ const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw
     return (
       <>
         {toast}
-        <Viewfinder shop={packs.length > 0 && <FilmShop code={code} packs={packs} dark />} eventName={ev.name} left={left} open={ev.is_open} waiting={waiting} onShot={onShot} onAlbum={() => setScreen('album')} />
+        <Viewfinder shop={packs.length > 0 && <FilmShop code={code} packs={packs} pay={album.pay} paybill={album.paybill} onAdded={added} dark />} eventName={ev.name} left={left} open={ev.is_open} waiting={waiting} onShot={onShot} onAlbum={() => setScreen('album')} />
       </>
     );
   }
@@ -212,7 +219,7 @@ const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw
           {packs.length > 0 && (
             <section className="rounded-[28px] bg-brand-amber text-brand-ink p-5 sm:p-7 mb-7 max-w-md">
               <h2 className="font-display font-bold text-2xl mb-4">Out of film? Get more.</h2>
-              <FilmShop code={code} packs={packs} />
+              <FilmShop code={code} packs={packs} pay={album.pay} paybill={album.paybill} onAdded={added} />
             </section>
           )}
           {waiting > 0 && (
@@ -256,7 +263,7 @@ const CameraGuest: React.FC<{ code: string; goHome: () => void }> = ({ code: raw
         </p>
 
         <div className="rounded-[28px] bg-brand-amber text-brand-ink p-5 mt-8">
-          {packs.length > 0 && <FilmShop code={code} packs={packs} />}
+          {packs.length > 0 && <FilmShop code={code} packs={packs} pay={album.pay} paybill={album.paybill} onAdded={added} />}
           {canShoot && (
             <>
               <label htmlFor="cam-name" className="block font-semibold mb-2">Your name <span className="font-normal">(optional)</span></label>

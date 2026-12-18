@@ -10,7 +10,7 @@ export interface ShopOrder extends OrderForm {
   is_test: boolean; status: Status; created_at: string; paid_at: string | null;
   pay: 'online' | 'later'; etims_no: string; etims_pdf: boolean;
 }
-export type MyOrder = Pick<ShopOrder, 'name' | 'company' | 'kra_pin' | 'etims_no' | 'etims_pdf' | 'items' | 'amount_kes' | 'delivery' | 'pay' | 'status' | 'is_test' | 'created_at' | 'paid_at'> & { number: string };
+export type MyOrder = { mpesa: string; paybill: { number: string; account: string; bank: string } } & Pick<ShopOrder, 'name' | 'company' | 'kra_pin' | 'etims_no' | 'etims_pdf' | 'items' | 'amount_kes' | 'delivery' | 'pay' | 'status' | 'is_test' | 'created_at' | 'paid_at'> & { number: string };
 export interface Receipt { state: 'paid' | 'waiting' | 'failed'; total: number; test: boolean; items: { name: string; qty: number }[] }
 
 export class ShopError extends Error { constructor(public status: number, message: string) { super(message); } }
@@ -42,6 +42,7 @@ export type Move = 'paid' | 'unpaid' | 'done' | 'undo' | 'cancel' | 'restore';
 export const moveOrder = (reference: string, move: Move) => request(move, { reference }, true);
 export const saveInvoice = (reference: string, etims_no: string, pdf: string) => request('invoice', { reference, etims_no, pdf }, true);
 export const findOrder = (number: string, phone: string) => request<MyOrder>('order', { number, phone });
+export const sendMpesa = (number: string, phone: string, mpesa: string) => request<{ ok: true }>('order-mpesa', { number, phone, mpesa });
 export const getInvoice = (number: string, phone: string) => request<{ pdf: string | null }>('order-invoice', { number, phone }).then(r => r.pdf);
 
 // Orders made on this phone, so the receipt opens without typing anything

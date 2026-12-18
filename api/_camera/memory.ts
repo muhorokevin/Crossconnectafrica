@@ -43,13 +43,19 @@ export const memoryStore: Store = {
   listPhotos: async (code, includePending) => [...photos.values()].filter(p => p.event_code === code && (includePending || p.status === 'ready')).reverse(),
   getPhoto: async id => photos.get(id) ?? null,
   deletePhotoRow: async id => { photos.delete(id); },
-  createOrder: async o => { orders.set(o.reference, o); },
+  createOrder: async o => {
+    if (orders.has(o.reference)) throw new Error('Supabase POST /rest/v1/camera_orders 409: duplicate key');
+    orders.set(o.reference, { ...o, created_at: new Date().toISOString() });
+  },
   getOrder: async ref => orders.get(ref) ?? null,
   markPaid: async ref => { orders.get(ref)!.status = 'paid'; },
   boughtPhotos: async (code, guest) => bought(code, guest),
   sales: async code => {
     const paid = [...orders.values()].filter(o => o.event_code === code && o.status === 'paid');
-    return { orders: paid.length, kes: paid.reduce((n, o) => n + o.amount_kes, 0) };
+    return {
+      orders: paid.length, kes: paid.reduce((n, o) => n + o.amount_kes, 0),
+      codes: paid.filter(o => o.reference.startsWith('mpesa-')).map(o => ({ code: o.reference.slice(6), kes: o.amount_kes, at: o.created_at || '' }))
+    };
   },
   putFile: async (path, bytes) => { localFiles.set(path, bytes); },
   deleteFiles: async paths => { paths.forEach(p => localFiles.delete(p)); },
@@ -71,6 +77,7 @@ export const memoryStore: Store = {
     if (pdf) { invoices.set(ref, pdf); o.etims_pdf = true; }
   },
   getInvoice: async ref => invoices.get(ref) ?? null,
+  setShopNote: async (ref, note) => { const o = shopOrders.get(ref); if (o) o.note = note; },
   listShopOrders: async () => [...shopOrders.values()].reverse(),
   moveShopOrder: async (ref, from, to) => {
     const o = shopOrders.get(ref);

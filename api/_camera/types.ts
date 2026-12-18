@@ -29,6 +29,7 @@ export interface FilmOrder {
   photos: number;
   amount_kes: number;
   status: 'pending' | 'paid';
+  created_at?: string;
 }
 
 export interface ShopOrder {
@@ -71,7 +72,7 @@ export interface Store {
   getOrder(reference: string): Promise<FilmOrder | null>;
   markPaid(reference: string): Promise<void>;
   boughtPhotos(code: string, guest: string): Promise<number>;
-  sales(code: string): Promise<{ orders: number; kes: number }>;
+  sales(code: string): Promise<{ orders: number; kes: number; codes: { code: string; kes: number; at: string }[] }>;
   putFile(path: string, bytes: Uint8Array): Promise<void>;
   deleteFiles(paths: string[]): Promise<void>;
   signUrls(paths: string[]): Promise<Record<string, string>>;
@@ -82,5 +83,6 @@ export interface Store {
   findShopOrders(start: string): Promise<ShopOrder[]>;
   saveInvoice(reference: string, no: string, pdf: string): Promise<void>; // pdf is base64, or empty to leave it alone
   getInvoice(reference: string): Promise<string | null>;
+  setShopNote(reference: string, note: string): Promise<void>;
   moveShopOrder(reference: string, from: ShopOrder['status'], to: ShopOrder['status']): Promise<void>;
 }

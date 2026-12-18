@@ -11,12 +11,12 @@ export const alertChannel = () => {
   return key ? 'cca-' + createHmac('sha256', key).update('order-alerts').digest('hex').slice(0, 20) : '';
 };
 
-export const alertOwner = async (o: ShopOrder) => {
+export const alertOwner = async (o: ShopOrder, what?: string) => {
   const channel = alertChannel();
   if (!channel || o.is_test || process.env.VERCEL_ENV !== 'production') return;
   await fetch(`https://ntfy.sh/${channel}`, {
     method: 'POST',
-    headers: { Title: `${o.pay === 'online' ? 'Paid order' : 'New order'} ${orderNumber(o.reference)}`, Click: `${SITE}/orders` },
+    headers: { Title: `${what || (o.pay === 'online' ? 'Paid order' : 'New order')} ${orderNumber(o.reference)}`, Click: `${SITE}/orders` },
     body: `KES ${o.amount_kes.toLocaleString('en-KE')}. Tap to see it.`,
     signal: AbortSignal.timeout(4000)
   }).catch(e => console.error('[alert]', e?.message || e)); // an order must never fail because an alert did

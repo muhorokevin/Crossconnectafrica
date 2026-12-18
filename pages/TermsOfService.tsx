@@ -1,5 +1,6 @@
 import React from 'react';
 import LegalPage, { Section, Bullets } from '../components/LegalPage';
+import { KRA_PIN } from '../lib/company';
 
 // Booking terms. Payment, travel and pricing terms match Rate Card 2026 v8; cancellation,
 // conduct, liability and dispute terms are carried over from the previous terms page.
@@ -12,7 +13,7 @@ const TermsOfService: React.FC = () => (
     intro="These terms apply when you book any Cross Connect Africa service: team building, first aid and fire safety training, drills, assessments, event medics, MC services, hikes, camps and safety equipment."
   >
     <Section n={1} title="Agreement">
-      <p>These terms are an agreement between you (the client) and Cross Connect Africa Ltd (we, us), of Valley View Office Park, B1 Office 1, P.O. Box 18923-00100 Nairobi, KRA PIN P052198744M. By accepting a quote, paying a deposit or taking part in any activity, you agree to these terms. They are governed by the laws of Kenya, including the Law of Contract Act (Cap. 23) and the Consumer Protection Act, 2012.</p>
+      <p>These terms are an agreement between you (the client) and Cross Connect Africa Ltd (we, us), of Valley View Office Park, B1 Office 1, P.O. Box 18923-00100 Nairobi, KRA PIN {KRA_PIN}. By accepting a quote, paying a deposit or taking part in any activity, you agree to these terms. They are governed by the laws of Kenya, including the Law of Contract Act (Cap. 23) and the Consumer Protection Act, 2012.</p>
     </Section>
 
     <Section n={2} title="Quotes and prices">

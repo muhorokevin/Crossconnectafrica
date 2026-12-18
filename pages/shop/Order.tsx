@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Download, Loader2, MessageCircle, Printer } from 'lucide-react';
 import { longDate } from '../../lib/camera/api';
 import { saveBlob } from '../../lib/camera/download';
+import { KRA_PIN } from '../../lib/company';
 import { MyOrder, findOrder, getInvoice, kes, myOrders, rememberOrder, sendMpesa, whatsapp } from './api';
 import Paybill from './Paybill';
 
@@ -114,7 +115,7 @@ const Order: React.FC = () => {
           <div className="flex flex-wrap justify-between gap-5">
             <div>
               <p className="font-display font-bold text-xl">Cross Connect Africa</p>
-              <p className="text-brand-green/75">Valley View Office Park, B1 Office 1, Nairobi<br />0710 974 670<br />www.crossconnectafrica.co.ke</p>
+              <p className="text-brand-green/75">Valley View Office Park, B1 Office 1, Nairobi<br />0710 974 670<br />www.crossconnectafrica.co.ke<br />KRA PIN {KRA_PIN}</p>
             </div>
             <div className="sm:text-right">
               <p className="font-display font-bold text-xl">{paid ? 'Receipt' : o.status === 'cancelled' ? 'Cancelled order' : 'Order, not paid'}</p>

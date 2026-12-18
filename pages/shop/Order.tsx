@@ -75,7 +75,7 @@ const Order: React.FC = () => {
             <div className="mt-5 rounded-3xl bg-brand-amber text-brand-ink p-6 sm:p-7">
               <p className="text-lg">Send us your order on WhatsApp. We will confirm it with you, then you can pay.</p>
               <a href={whatsapp(text)} target="_blank" rel="noopener noreferrer" className="mt-4 h-14 px-7 rounded-full bg-brand-ink text-white font-semibold text-lg inline-flex items-center gap-2.5"><MessageCircle size={21} /> Send on WhatsApp</a>
-              <p className="mt-4">To pay after we confirm: M-Pesa Paybill <strong>303030</strong>, account <strong>2043432128</strong>.</p>
+              <p className="mt-4">To pay after we confirm: M-Pesa Paybill <strong>880100</strong> (NCBA), account <strong>9331550012</strong>.</p>
             </div>
           )}
           {unseen && <p className="mt-4 text-lg">We have not seen a payment for this order. If you paid, message us and do not pay again.</p>}

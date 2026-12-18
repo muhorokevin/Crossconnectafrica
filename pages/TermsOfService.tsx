@@ -29,7 +29,7 @@ const TermsOfService: React.FC = () => (
       <Bullets items={[
         <><strong>Deposit:</strong> a 50% deposit confirms your date. It secures our team, equipment, transport and any bookings we make for you.</>,
         <><strong>Balance:</strong> the remaining balance is due on completion of the service, unless your proforma invoice says otherwise.</>,
-        <><strong>How to pay:</strong> M-Pesa Paybill 303030, account 2043432128, or bank transfer to Absa Bank Kenya Plc, account 2043432128. Please avoid cash.</>,
+        <><strong>How to pay:</strong> M-Pesa Paybill 880100 (NCBA), account 9331550012, or bank transfer to NCBA Bank Kenya, account 9331550012. Please avoid cash.</>,
         <><strong>eTIMS invoices:</strong> if you need an eTIMS tax invoice, give us your registered company name and KRA PIN when you book. We cannot reissue an invoice in a different name later.</>
       ]} />
     </Section>

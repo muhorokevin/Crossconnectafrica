@@ -6,6 +6,7 @@ import type { ShopOrder } from '../_camera/types.js';
 import { HttpError, answer, cleanText, json, requireHost } from '../_shared/http.js';
 import { limit } from '../_shared/limit.js';
 import { getStore } from '../_shared/store.js';
+import { PAYBILL, mpesaCode } from '../_shared/mpesa.js';
 import { alertChannel, alertOwner, orderNumber } from './alert.js';
 import { settleShop } from './settle.js';
 
@@ -115,13 +116,23 @@ const route = async (req: Request): Promise<Response> => {
 
   if (action === 'invoice') requireHost(req); // before reading a large body
   const b = await readBody(req, action === 'invoice' ? MAX_PDF + 2000 : MAX_BODY);
-  if (action === 'order' || action === 'order-invoice') {
+  if (action === 'order' || action === 'order-invoice' || action === 'order-mpesa') {
     const store = await getStore();
     let o = await ownOrder(req, store, b);
+    if (action === 'order-mpesa') {
+      const code = mpesaCode(b.mpesa);
+      if (!code) throw new HttpError(400, 'Please type the M-Pesa code from your payment message. It looks like TLB4XK2P9Q.');
+      if (o.status !== 'pending') throw new HttpError(409, 'This order is not waiting for payment.');
+      if (!o.note.includes(code)) {
+        await store.setShopNote(o.reference, cleanText(`M-Pesa code ${code}. ${o.note}`, 400));
+        await alertOwner(o, `M-Pesa code ${code} for`);
+      }
+      return json({ ok: true });
+    }
     if (action === 'order-invoice') return json({ pdf: o.etims_pdf ? await store.getInvoice(o.reference) : null });
     if (o.status === 'pending' && o.pay === 'online') o = (await settleShop(store, o.reference).catch(() => null))?.order ?? o;
     const { name, company, kra_pin, etims_no, etims_pdf, items, amount_kes, delivery, pay, status, is_test, created_at, paid_at } = o;
-    return json({ number: orderNumber(o.reference), name, company, kra_pin, etims_no, etims_pdf, items, amount_kes, delivery, pay, status, is_test, created_at, paid_at });
+    return json({ mpesa: mpesaCode(o.note.match(/^M-Pesa code (\w+)/)?.[1]), paybill: PAYBILL, number: orderNumber(o.reference), name, company, kra_pin, etims_no, etims_pdf, items, amount_kes, delivery, pay, status, is_test, created_at, paid_at });
   }
   const reference = String(b.reference || '');
   if (!REF.test(reference)) throw new HttpError(404, 'We could not find that order.');

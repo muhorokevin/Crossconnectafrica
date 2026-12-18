@@ -70,8 +70,11 @@ export const supabaseStore = (baseUrl: string, key: string): Store => {
       return rows.reduce((n: number, r: any) => n + r.photos, 0);
     },
     sales: async code => {
-      const rows = await rest(`camera_orders?event_code=eq.${q(code)}&status=eq.paid&select=amount_kes`);
-      return { orders: rows.length, kes: rows.reduce((n: number, r: any) => n + r.amount_kes, 0) };
+      const rows = await rest(`camera_orders?event_code=eq.${q(code)}&status=eq.paid&select=reference,amount_kes,created_at&order=created_at.desc`);
+      return {
+        orders: rows.length, kes: rows.reduce((n: number, r: any) => n + r.amount_kes, 0),
+        codes: rows.filter((r: any) => r.reference.startsWith('mpesa-')).map((r: any) => ({ code: r.reference.slice(6), kes: r.amount_kes, at: r.created_at }))
+      };
     },
     putFile: async (path, bytes) => {
       await call(`/storage/v1/object/${BUCKET}/${path}`, {
@@ -98,6 +101,7 @@ export const supabaseStore = (baseUrl: string, key: string): Store => {
       await rest(`shop_orders?reference=eq.${q(ref)}`, { method: 'PATCH', body: JSON.stringify({ etims_no: no, ...(pdf ? { etims_pdf: true } : {}) }) });
     },
     getInvoice: async ref => (await rest(`shop_invoices?reference=eq.${q(ref)}&select=pdf&limit=1`))[0]?.pdf ?? null,
+    setShopNote: async (ref, note) => { await rest(`shop_orders?reference=eq.${q(ref)}`, { method: 'PATCH', body: JSON.stringify({ note }) }); },
     listShopOrders: async () => rest('shop_orders?order=created_at.desc&limit=300'),
     moveShopOrder: async (ref, from, to) => {
       const patch = { status: to, ...(to === 'paid' && from !== 'done' ? { paid_at: new Date().toISOString() } : {}) };

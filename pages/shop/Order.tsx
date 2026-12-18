@@ -3,7 +3,8 @@ import { Download, Loader2, MessageCircle, Printer } from 'lucide-react';
 import { longDate } from '../../lib/camera/api';
 import { saveBlob } from '../../lib/camera/download';
 import { KRA_PIN } from '../../lib/company';
-import { MyOrder, findOrder, getInvoice, kes, myOrders, rememberOrder, whatsapp } from './api';
+import { MyOrder, findOrder, getInvoice, kes, myOrders, rememberOrder, sendMpesa, whatsapp } from './api';
+import Paybill from './Paybill';
 
 const field = 'w-full h-14 px-4 rounded-2xl bg-white ring-1 ring-brand-green/20 text-lg outline-none focus-visible:ring-2 focus-visible:ring-brand-gold';
 const primary = 'h-12 px-6 rounded-full bg-brand-green text-white font-semibold inline-flex items-center justify-center gap-2 hover:bg-brand-ink disabled:opacity-60';
@@ -17,6 +18,8 @@ const Order: React.FC = () => {
   const [o, setO] = useState<MyOrder | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [mpesa, setMpesa] = useState('');
+  const [sent, setSent] = useState(false);
 
   const open = async (no: string, ph: string) => {
     setBusy(true); setError('');
@@ -31,6 +34,14 @@ const Order: React.FC = () => {
     const mine = myOrders().find(m => m.number === number);
     if (mine) open(mine.number, mine.phone);
   }, []); // eslint-disable-line
+
+  const tellUs = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true); setError('');
+    try { await sendMpesa(number, phone, mpesa); setSent(true); setO(await findOrder(number, phone)); }
+    catch (err) { setError((err as Error).message); }
+    setBusy(false);
+  };
 
   const invoice = async () => {
     setBusy(true); setError('');
@@ -71,12 +82,23 @@ const Order: React.FC = () => {
     <div className="min-h-screen bg-brand-cream text-brand-green pt-32 pb-24 px-5 print:bg-white print:p-0 print:min-h-0">
       <div className="max-w-2xl mx-auto print:max-w-none">
         <div className="print:hidden">
-          <h1 className="font-display font-bold text-4xl sm:text-5xl">{o.status === 'done' ? 'Order complete' : paid ? 'Payment received' : later ? 'Order received' : unseen ? 'Not paid yet' : 'Order cancelled'}</h1>
+          <h1 className="font-display font-bold text-4xl sm:text-5xl">{o.status === 'done' ? 'Order complete' : paid ? 'Payment received' : later ? (o.mpesa ? 'Checking your payment' : 'Order received') : unseen ? 'Not paid yet' : 'Order cancelled'}</h1>
           {later && (
             <div className="mt-5 rounded-3xl bg-brand-amber text-brand-ink p-6 sm:p-7">
-              <p className="text-lg">Send us your order on WhatsApp. We will confirm it with you, then you can pay.</p>
-              <a href={whatsapp(text)} target="_blank" rel="noopener noreferrer" className="mt-4 h-14 px-7 rounded-full bg-brand-ink text-white font-semibold text-lg inline-flex items-center gap-2.5"><MessageCircle size={21} /> Send on WhatsApp</a>
-              <p className="mt-4">To pay after we confirm: M-Pesa Paybill <strong>303030</strong>, account <strong>2043432128</strong>.</p>
+              {o.mpesa ? (
+                <p className="text-lg">{sent ? 'Thank you. ' : ''}We have your M-Pesa code <strong>{o.mpesa}</strong>. We will check the payment and call you about your order.</p>
+              ) : (
+                <>
+                  <h2 className="font-display font-bold text-2xl">Pay by M-Pesa</h2>
+                  <Paybill paybill={o.paybill} kes={o.amount_kes} />
+                  <form onSubmit={tellUs} className="mt-5">
+                    <label htmlFor="o-mpesa" className="block font-semibold mb-2">Paid? Paste your M-Pesa message or code</label>
+                    <input id="o-mpesa" value={mpesa} onChange={e => setMpesa(e.target.value)} required maxLength={400} autoComplete="off" placeholder="TLB4XK2P9Q" className="w-full h-14 px-4 rounded-2xl bg-white text-lg uppercase placeholder:normal-case outline-none focus-visible:ring-2 focus-visible:ring-brand-ink" />
+                    <button disabled={busy} className="mt-3 w-full h-14 rounded-full bg-brand-ink text-white font-semibold text-lg disabled:opacity-60">{busy ? 'One moment…' : 'I have paid'}</button>
+                  </form>
+                </>
+              )}
+              <a href={whatsapp(text)} target="_blank" rel="noopener noreferrer" className="mt-4 h-12 font-semibold inline-flex items-center gap-2 underline underline-offset-4"><MessageCircle size={19} /> Send your order on WhatsApp</a>
             </div>
           )}
           {unseen && <p className="mt-4 text-lg">We have not seen a payment for this order. If you paid, message us and do not pay again.</p>}
